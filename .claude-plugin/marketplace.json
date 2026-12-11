@@ -1,0 +1,17 @@
+{
+  "name": "cstack",
+  "owner": {
+    "name": "Claudio Vestini"
+  },
+  "metadata": {
+    "description": "Claudio Vestini's skills for work with coding agents"
+  },
+  "plugins": [
+    {
+      "name": "cstack",
+      "source": "./",
+      "description": "Skills for work with coding agents: questions with a record, a hand-over at the end of every turn, a dev loop, a night shift, and a context handoff",
+      "category": "productivity"
+    }
+  ]
+}

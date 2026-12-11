@@ -1,0 +1,10 @@
+{
+  "name": "cstack",
+  "description": "Skills for work with coding agents: questions with a record, a hand-over at the end of every turn, a dev loop, a night shift, and a context handoff",
+  "author": {
+    "name": "Claudio Vestini"
+  },
+  "repository": "https://github.com/ClouD-161803/cstack",
+  "license": "MIT",
+  "keywords": ["skills", "agents", "hand-over", "dev-loop", "night-shift"]
+}
