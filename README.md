@@ -14,7 +14,11 @@ I do not believe blindly copying somebody else's skills is beneficial. The _idea
 | `night-shift` | Overnight runs that self-verify their work. Remove the daily back and forth. |
 | `context-handoff` | Old thread -> New thread |
 
-To install, in Claude Code:
+## Installing
+
+If you really do want to copy them blindly, you can.
+
+In Claude Code:
 
 ```sh
 claude plugin marketplace add ClouD-161803/cstack && claude plugin install cstack@cstack
