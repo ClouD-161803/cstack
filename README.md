@@ -13,6 +13,10 @@ I do not believe blindly copying somebody else's skills is beneficial. The _idea
 | `dev-loop` | Testing small production changes by hand on an offline preview, with rapid turnover. |
 | `night-shift` | Overnight runs that self-verify their work. Remove the daily back and forth. |
 | `context-handoff` | Old thread -> New thread |
+| `orchestrate` | Delegating to subagents, sibling sessions, and long jobs, while staying in control of them. |
+| `ui-verify` | Every UI change is clicked through, recorded, and then bug-hunted by a model of another vendor. |
+| `codex-verify` | An adversarial second opinion from another vendor, for a result you cannot check against reference data. |
+| `commit-sequence` | Small commits, one concern each, in an order that builds at every step. |
 
 ## Installing
 
