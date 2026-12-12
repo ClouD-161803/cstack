@@ -9,7 +9,7 @@ When I close a popup with Esc, type a side question over it, or quit the app, pe
 
 ## The record
 
-Keep the record in the folder that is given for records in my instruction file (`AGENTS.md` or `CLAUDE.md`), and in a folder `clarify/` of the temporary folder of the system otherwise. Name it after the session id where the harness supplies one. In Claude Code this name is `${CLAUDE_SESSION_ID}.md`. In any other harness, or when the placeholder is not substituted, name it `<YYYY-MM-DD-HHMM>-<topic>.md` after the time it was created, and state the path once in the conversation. On a resume where the path has been lost, read the newest record in the folder with a matching topic.
+Keep the record in the folder that is given for records in my instruction file (`AGENTS.md`), and in a folder `clarify/` of the temporary folder of the system otherwise. Name it after the session id where the harness supplies one. In Claude Code this name is `${CLAUDE_SESSION_ID}.md`. In any other harness, or when the placeholder is not substituted, name it `<YYYY-MM-DD-HHMM>-<topic>.md` after the time it was created, and state the path once in the conversation. On a resume where the path has been lost, read the newest record in the folder with a matching topic.
 
 Create the record before the first question, and write answers and status into it before acting on them. After a compaction, re-ask, or resume, read it first and trust it over the summary. In a temporary folder it survives compactions and app quits, but not a reboot.
 
