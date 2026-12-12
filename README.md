@@ -17,6 +17,9 @@ I do not believe blindly copying somebody else's skills is beneficial. The _idea
 | `ui-verify` | Every UI change is clicked through, recorded, and then bug-hunted by a model of another vendor. |
 | `codex-verify` | An adversarial second opinion from another vendor, for a result you cannot check against reference data. |
 | `commit-sequence` | Small commits, one concern each, in an order that builds at every step. |
+| `paper-search` | arXiv, Crossref, and OpenAlex from the shell, with the full text of an arXiv paper. No MCP server. |
+| `youtube` | The transcript and the details of a YouTube video, from the shell. No MCP server. |
+| `ro` | `/ro <question>`: an answer, and nothing changed. |
 
 ## Installing
 
