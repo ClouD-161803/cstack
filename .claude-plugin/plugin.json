@@ -1,6 +1,6 @@
 {
   "name": "cstack",
-  "description": "Enforcing behaviors agents are still not getting quite right",
+  "description": "Enforcing agentic behavior that makes your interactions pleasant.",
   "author": {
     "name": "Claudio Vestini"
   },
