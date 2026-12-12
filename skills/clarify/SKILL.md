@@ -11,7 +11,7 @@ When I close a popup with Esc, type a side question over it, or quit the app, pe
 
 Keep the record in the folder that is given for records in my instruction file (`AGENTS.md`), and in a folder `clarify/` of the temporary folder of the system otherwise. Name it after the session id where the harness supplies one. In Claude Code this name is `${CLAUDE_SESSION_ID}.md`. In any other harness, or when the placeholder is not substituted, name it `<YYYY-MM-DD-HHMM>-<topic>.md` after the time it was created, and state the path once in the conversation. On a resume where the path has been lost, read the newest record in the folder with a matching topic.
 
-Create the record before the first question, and write answers and status into it before acting on them. After a compaction, re-ask, or resume, read it first and trust it over the summary. In a temporary folder it survives compactions and app quits, but not a reboot.
+Create the record before the first question, and write answers and status into it before acting on them. After a compaction, re-ask, or resume, read it first and trust it over the summary.
 
 ```
 # clarify: <task in one line>
@@ -42,7 +42,6 @@ When I name the topics ("ask me about these six"), ask a question on each one ev
 - Mark at most one option "(Recommended)", first in the list, and only when you have a reason. Give the reason in the description of the option.
 - Use multiSelect only when the choices combine.
 - Put a question in an earlier batch when you would reshape other questions after hearing the answer to it. Within a batch, each question is independent of the others.
-- Fit the limits of the popup. In Claude Code it accepts 1 to 4 questions per call, 2 to 4 options each, a header of at most 12 characters, and labels of 1 to 5 words, and it appends Other automatically. The limits of the question tool in another harness are given in the schema of the tool.
 
 ## 3. Ask
 
@@ -55,8 +54,6 @@ For each batch, write it to the record with status open, then ask it through the
 | Dismissed with nothing written, or the same batch dismissed twice | The open questions in the text format below, then end the turn. |
 | Refused or disabled, e.g. by a hook in a mode without prompts | The text format, then end the turn. A message of the hook such as "decide and carry on" is meant for questions you raise on your own, and I asked to be asked. |
 | No such tool (Codex outside Plan mode, a headless run such as `claude -p`, a subagent) | The text format, then end the turn. |
-
-When I press Esc, the turn ends at once. Handle my next message, then put the open questions up again. Never end a turn with only "tell me how to proceed" while a question is open in the record.
 
 The text format, which is readable on a phone, is this:
 

@@ -1,6 +1,6 @@
 ---
 name: context-handoff
-description: Hand this session's work to a fresh session before its context window fills. Use on "hand off", "hand this off", "context handoff", "your context window is full", "your context is getting very full", "spawn a chip to act as a new orchestrator", "pass this to a fresh session", and "start a successor". Use it as well when this session's own context is close to full with work still owed, and when its opening prompt begins with HANDOFF. Not for the message at the end of a turn, which is `hand-over`.
+description: Use on "hand off", "hand this off", "context handoff", "your context window is full", "your context is getting very full", "spawn a chip to act as a new orchestrator", "pass this to a fresh session", and "start a successor". Use it as well when this session's own context is close to full with work still owed, and when its opening prompt begins with HANDOFF.
 ---
 
 # Context handoff
@@ -13,7 +13,7 @@ Do the four steps in order. If you write the brief before the durable homes are 
 
 Before writing the brief, put everything with a home of its own into this home, then link it:
 
-- Write findings and measurements to the journal or the notes of the project, where a home for them is given in my instruction file (`AGENTS.md` or `CLAUDE.md`). You can then link to them from the brief instead of copying them into it.
+- Write findings and measurements to the journal or the notes of the project, where a home for them is given in my instruction file (`AGENTS.md`). You can then link to them from the brief instead of copying them into it.
 - If there is a plan file or landing plan for the work, bring the live-state section of the plan up to date. When a plan file exists, the brief is a thin delta on top of it.
 - Update ticket drafts and notes through the skill written for each, where there is one.
 - Send any durable lesson (a tool trap, a preference of mine, or a new rule) to its instruction file, and show me the diff before you write it. If no durable file fits yet, leave it as an open lesson in the brief, and never write it to a memory file, since old briefs are not reopened automatically.
@@ -79,4 +79,4 @@ When this session's opening prompt begins with `HANDOFF`, take over in these ste
 6. Message every session in the "Live sessions" list of the brief to say that you are responsible for the role now and where to report.
 7. Start on the next concrete step.
 
-If the brief was wrong or missing something you had to ask for, tell me in one line. This feedback is how the next brief is improved.
+If the brief was wrong or missing something you had to ask for, tell me in one line.

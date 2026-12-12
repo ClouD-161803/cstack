@@ -1,13 +1,4 @@
 #!/bin/bash
-# Tests for the handover gate, the Stop hook that returns a session to work when it edited code after the last run
-# of the repo's check, when it changed a UI file without visual evidence, or when its hand-over leaves the user a
-# decision in text instead of the question popup.
-#
-# Each case builds a small transcript (JSONL, as Claude Code writes it) next to fixture repos whose AGENTS.md carries
-# a "Verify:" line, feeds the hook the Stop JSON on stdin as hooks.json runs it (Python in isolated mode), and reads
-# the decision it prints back. The fixtures are written to a temporary folder, which is removed on exit.
-#
-#   bash hooks/tests/handover-gate.test.sh [path-to-handover-gate.py]
 set -u
 
 SUT="${1:-$(cd "$(dirname "$0")/.." && pwd)/handover-gate.py}"
@@ -21,7 +12,7 @@ FAIL=0
 pass() { printf 'ok   %s\n' "$*"; }
 fail() { printf 'FAIL %s\n' "$*"; FAIL=1; }
 
-repo() {  # repo DIR [CHECK] -- a folder whose AGENTS.md has a Verify line for CHECK, or none when CHECK is empty
+repo() {
   mkdir -p "$1"
   if [ -n "${2:-}" ]; then printf '# repo\n\nSome rules.\n\nVerify: `%s`\n' "$2" > "$1/AGENTS.md"
   else printf '# repo\n\nNo check here.\n' > "$1/AGENTS.md"; fi
@@ -34,9 +25,7 @@ repo "$FX/outer/noverify"
 mkdir -p "$FX/plain" "$FX/home/proj"
 repo "$FX/home" "home-check"
 
-# One JSONL entry per call, appended to $T. ID is the id of a tool call, or of the call that a result answers.
-# The fields of the entries that a person did not type are copied from real Claude Code 2.1 transcripts.
-entry() {  # entry KIND ARG [ID]
+entry() {
   "$PY" -c 'import json, sys
 kind, arg, tid = sys.argv[1], sys.argv[2], sys.argv[3]
 def use(name, inp):
@@ -116,7 +105,7 @@ print(json.dumps(e))' "$1" "$2" "${3:-t}" >> "$T"
 }
 new() { T="$FX/t-$1.jsonl"; : > "$T"; entry human "please do the work"; }
 
-payload() {  # payload TRANSCRIPT [MESSAGE] [MODE] [STOP_HOOK_ACTIVE] [AGENT_ID]
+payload() {
   "$PY" -c 'import json, sys
 print(json.dumps({"session_id": "handover-gate-test", "transcript_path": sys.argv[1], "cwd": "/private/tmp",
                   "permission_mode": sys.argv[3], "hook_event_name": "Stop", "stop_hook_active": sys.argv[4] == "1",
@@ -124,7 +113,7 @@ print(json.dumps({"session_id": "handover-gate-test", "transcript_path": sys.arg
     "$1" "${2:-All done.}" "${3:-auto}" "${4:-0}" "${5:-}"
 }
 
-expect() {  # expect LABEL WANT PAYLOAD [VAR=VALUE ...] -- WANT is block or silent; leaves $REASON
+expect() {
   local label="$1" want="$2" body="$3" out rc got; shift 3
   out="$(printf '%s' "$body" | env -u T3CODE_THREAD_ID -u HANDOVER_GATE_UI_SEGMENTS -u HANDOVER_GATE_CHILD_CHECK HOME="$FX/home" "$@" "$PY" -I "$SUT")"; rc=$?
   if [ $rc -ne 0 ]; then got="exit $rc"; REASON=""
@@ -135,14 +124,13 @@ expect() {  # expect LABEL WANT PAYLOAD [VAR=VALUE ...] -- WANT is block or sile
   fi
   if [ "$got" = "$want" ]; then pass "$label ($got)"; else fail "$label: want $want, got $got"; fi
 }
-says() {  # says LABEL TEXT -- the last reason contains TEXT
+says() {
   case "$REASON" in *"$2"*) pass "$1";; *) fail "$1: no \"$2\" in: $REASON";; esac
 }
 lacks() {
   case "$REASON" in *"$2"*) fail "$1: \"$2\" in: $REASON";; *) pass "$1";; esac
 }
 
-# ---- A. a change that was not checked ------------------------------------------------------------------
 new a1; entry Edit "$FX/r1/bin/x.py"; entry result ok
 expect "A edit then no run" block "$(payload "$T")"
 says "A the reason names the repo and its check" "under $FX/r1 after the last run of its check. Run \`bin/check --changed\` from $FX/r1"
@@ -184,7 +172,6 @@ expect "A NotebookEdit counts" block "$(payload "$T")"
 new a12; entry Edit "$FX/home/proj/x.py"
 expect "A the AGENTS.md of the home folder is not read" silent "$(payload "$T")"
 
-# as ~/.claude/hooks may link into a checkout of a configuration repository
 new a13; mkdir -p "$FX/r2/src"; ln -s "$FX/r2/src" "$FX/plain/linked"; entry Edit "$FX/plain/linked/y.c"
 expect "A an edit through a linked folder finds the repo of the target" block "$(payload "$T")"
 says "A it names the repo of the target" "under $FX/r2 after"
@@ -193,7 +180,6 @@ new a14; entry Edit "$FX/r1/bin/x.py"
 expect "A applies in bypass" block "$(payload "$T" "All done." bypassPermissions)"
 expect "A applies in a delegated child" block "$(payload "$T")" T3CODE_THREAD_ID=thread:delegated-task:abc
 
-# ---- always lets the session stop -------------------------------------------------------------------
 expect "stop_hook_active is silent" silent "$(payload "$T" "All done." auto 1)"
 expect "agent_id set is silent" silent "$(payload "$T" "All done." auto 0 agent-123)"
 expect "a missing transcript is silent" silent "$(payload "$FX/none.jsonl")"
@@ -205,7 +191,6 @@ expect "a JSON list on stdin is silent" silent "[1, 2]"
 err="$(printf '{"transcript_path": 5, "last_assistant_message": ["x"]}' | "$PY" -I "$SUT" 2>&1)"; rc=$?
 if [ $rc -eq 0 ] && [ -z "$err" ]; then pass "odd field types exit 0 without output"; else fail "odd field types: exit $rc, $err"; fi
 
-# ---- B. a decision left in text ----------------------------------------------------------------------
 new b0
 for msg in "Done.
 
@@ -264,7 +249,6 @@ done
 new b4; entry ask "Keep the flag?"; entry result "yes"; entry t3-human "Update on pull request #263? T3 Code says it failed."
 expect "B a typed message that mentions T3 Code and a pull request starts a turn" block "$(payload "$T" "$DECIDE")"
 
-# ---- turns ----------------------------------------------------------------------------------------------
 new t1; entry Edit "$FX/r1/bin/x.py"; entry bash "bin/check --changed"; entry Edit "$FX/r1/bin/x.py"
 entry human "what does X mean?"
 expect "A an edit of an earlier turn does not count" silent "$(payload "$T")"
@@ -277,7 +261,6 @@ for kind in $NOT_TYPED_KINDS meta; do
   expect "A a $kind entry keeps the edit before it in the turn" block "$(payload "$T")"
 done
 
-# ---- after a block (2-bounce cap) ----------------------------------------------------------------------
 new k0; entry Edit "$FX/r1/bin/x.py"
 expect "K the first stop is blocked" block "$(payload "$T")"
 GATE_REASON="$REASON"
@@ -304,8 +287,6 @@ new k6; entry Edit "$FX/r1/bin/x.py"; entry meta "You changed files under $FX/r1
 entry task-note x
 expect "K a meta entry that is not Stop hook feedback keeps the edit" block "$(payload "$T")"
 
-# ---- links --------------------------------------------------------------------------------------------
-# as ~/.claude/settings.json may link into a checkout of a configuration repository
 mkdir -p "$FX/r1/config" "$FX/home/.claude"; : > "$FX/r1/config/settings.json"
 ln -s "$FX/r1/config/settings.json" "$FX/home/.claude/settings.json"
 new l1; entry Edit "$FX/home/.claude/settings.json"
@@ -315,7 +296,6 @@ ln -s "$FX/r2/src/y.c" "$FX/plain/y-link.c"
 new l2; entry Edit "$FX/plain/y-link.c"
 expect "A an edit through a linked file outside home finds the repo of the target" block "$(payload "$T")"
 
-# ---- forms of the check -------------------------------------------------------------------------------
 for cmd in "bin/check" "$FX/r1/bin/check --root $FX/r1 --changed" '$W/bin/check --changed' "./bin/check 2>&1 | tail" \
            "zsh bin/check;echo done" "env CHECK_TIMEOUT=600 bin/check --changed" "CHECK_TIMEOUT=600 bin/check" \
            "bash -c 'bin/check --changed'" "( cd r1 && exec ./bin/check )" "time bin/check --changed" \
@@ -606,7 +586,6 @@ expect_h codex "a dev loop in a tool output does not skip UI gate" block "$(payl
 expect_h codex "a dev loop keeps the check of an edit" block "$(payload "$CX/dl-unchecked.jsonl")"
 expect_h codex "a dev loop keeps the decision check" block "$(payload "$CX/dl-item.jsonl" "$DECIDE")"
 
-# ---- E. Antigravity harness (--harness antigravity) ---------------------------------------------------
 AG="$FX/acp"
 mkdir -p "$AG/conversations" "$AG/brain/a1/.system_generated/logs"
 : > "$AG/conversations/a1.db"
@@ -646,7 +625,7 @@ write_tr("dl-output.jsonl", [u, run_chk, out_dl, w_ui, ok, say_plain])
 write_tr("dl-unchecked.jsonl", [u_dl, w_py, ok, say_plain])
 EOF
 
-ag_payload() { # ag_payload TRANSCRIPT [TERM_REASON] [EXEC_NUM]
+ag_payload() {
   "$PY" -c 'import json, sys
 print(json.dumps({"conversationId": "a1", "transcriptPath": sys.argv[1], "cwd": "/private/tmp",
                   "terminationReason": sys.argv[2], "executionNum": int(sys.argv[3]),
@@ -668,7 +647,6 @@ expect_h antigravity "ERROR termination never continues" silent "$(ag_payload "$
 expect_h antigravity "executionNum 2 still continues (2-bounce cap)" continue "$(ag_payload "$AG/conversations/a1.db" NO_TOOL_CALL 2)"
 expect_h antigravity "executionNum 3 stops (cap reached)" silent "$(ag_payload "$AG/conversations/a1.db" NO_TOOL_CALL 3)"
 
-# ---- rejected and denied edits ------------------------------------------------------------------------
 new e1; entry Edit "$FX/r1/bin/x.py" e1; entry rejected x e1
 expect "A an edit rejected in the permission prompt does not count" silent "$(payload "$T")"
 new e2; entry Write "$FX/r1/bin/x.py" e2; entry denied x e2
@@ -678,13 +656,11 @@ expect "A an applied edit before a rejected one still counts" block "$(payload "
 new e4; entry Edit "$FX/r1/bin/x.py" e1; entry rejected x e1; entry Edit "$FX/r1/bin/x.py" e2; entry result ok e2
 expect "A an applied edit after a rejected one counts" block "$(payload "$T")"
 
-# ---- both reasons --------------------------------------------------------------------------------------
 new c1; entry Edit "$FX/r2/src/y.c"
 expect "both reasons give one block" block "$(payload "$T" "$DECIDE")"
 says "both: the check" "Run \`make test\`"
 says "both: the popup" "question popup"
 
-# ---- a transcript larger than the cap ----------------------------------------------------------------
 BIG="$FX/big.jsonl"
 "$PY" - "$BIG" "$FX/r1/bin/x.py" "$FX/r2/src/y.c" <<'EOF'
 import json, sys

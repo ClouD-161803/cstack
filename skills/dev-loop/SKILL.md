@@ -1,13 +1,13 @@
 ---
 name: dev-loop
-description: Make small changes that the developer tests by hand on a preview, and publish them as one pull request on the green light. Use on "dev loop", "/dev-loop", "I will test it myself", "serve me a preview", and on "ship", "fix", or "drop" as the verdict on a change of a running dev loop. Not for work that nobody watches, which is `night-shift`.
+description: Use on "dev loop", "/dev-loop", "I will test it myself", "serve me a preview", and on "ship", "fix", or "drop" as the verdict on a change of a running dev loop.
 ---
 
 # Dev loop
 
 I asked for a dev loop because I will test every change by hand on a preview. My test is the check of the user interface in this mode, hence you skip your own. Aim for a short time from my message to a preview that I can open. If I did not ask for a dev loop in so many words, work as usual.
 
-Take the facts of the repository from its instruction file (`AGENTS.md` or `CLAUDE.md`): the preview command, the fast check, what is skipped in a dev loop, and who merges. Where a rule of the instruction file is stricter than this skill, follow the instruction file. Where these facts are not given, ask me once for the preview command.
+Take the facts of the repository from its instruction file (`AGENTS.md`): the preview command, the fast check, what is skipped in a dev loop, and who merges. Where a rule of the instruction file is stricter than this skill, follow the instruction file. Where these facts are not given, ask me once for the preview command.
 
 ## 1. Stack the changes
 

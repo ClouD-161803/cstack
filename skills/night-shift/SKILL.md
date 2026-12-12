@@ -1,15 +1,15 @@
 ---
 name: night-shift
-description: Work that nobody watches, from a queue of requests to merged pull requests by a deadline. Use on "night shift", "/night-shift", "run it overnight", "nobody will watch this", "grill the queue", and before any run that nobody watches. Use it as well on "queue: ...", with which one item is added to the queue and nothing else is done. Not for changes that the developer tests by hand, which is `dev-loop`.
+description: Use on "night shift", "/night-shift", "run it overnight", "nobody will watch this", "grill the queue", and before any run that nobody watches. Use it as well on "queue: ...", with which one item is added to the queue and nothing else is done.
 ---
 
-<!-- The rules of proof and of review within a budget follow Theo Browne's full-stop and full-send skills in tstack, https://github.com/t3dotgg/tstack. The queue, the grill, the preflight, the wake-up, and the deadline are additions of this skill. -->
+<!-- The rules of proof and of review follow the full-stop and full-send skills of tstack by Theo Browne, https://github.com/t3dotgg/tstack. -->
 
 # Night shift
 
 I asked for a night shift because nobody will watch this work. You merge what passes the checks, and you stop at the deadline. I read your questions before I leave and your final reply when I am back, and nothing in between. If I did not ask for a night shift in so many words, work as usual.
 
-Take the facts of the repository from its instruction file (`AGENTS.md` or `CLAUDE.md`): the checks, who merges, the issue templates, the preview command, and where a shift ends. Where a rule of the instruction file is stricter than this skill, follow the instruction file.
+Take the facts of the repository from its instruction file (`AGENTS.md`): the checks, who merges, the issue templates, the preview command, and where a shift ends. Where a rule of the instruction file is stricter than this skill, follow the instruction file.
 
 Three words are used below.
 

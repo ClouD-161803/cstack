@@ -1,6 +1,6 @@
 # cstack
 
-cstack is a public repository of agent skills. A skill is a folder `skills/<name>/` with a `SKILL.md`, and with the scripts and the tests of the skill in the same folder. The Stop hook of `hand-over` is in `hooks/`, and the manifest of the Claude Code plugin is in `.claude-plugin/`.
+cstack is a public repository of agent skills.
 
 ## Public form
 
@@ -9,7 +9,7 @@ cstack is a public repository of agent skills. A skill is a folder `skills/<name
 - Write each rule in one skill, and point at it from another skill by the name of the skill.
 - Name a harness only where the mechanisms differ.
 - Where you wrote a skill after the work of another person, give the credit in a comment below the frontmatter.
-- Give each new skill a row in both tables of `README.md`.
+- Give each new skill a row in the table of `README.md`.
 
 ## Changes
 

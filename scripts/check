@@ -1,8 +1,4 @@
 #!/bin/bash
-# Run every check of the repository: the manifests, the frontmatter of each skill, and the tests of the hooks and
-# of the skills. The output of a test is printed only when the test fails.
-#
-#   scripts/check
 set -u
 cd "$(dirname "$0")/.." || exit 2
 FAIL=0
@@ -21,10 +17,10 @@ import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 front = re.match(r"---\n(.*?)\n---\n", text, re.S)
 fields = dict(line.split(": ", 1) for line in front.group(1).splitlines() if ": " in line) if front else {}
-sys.exit(0 if fields.get("name") == sys.argv[2] and len(fields.get("description", "")) > 40 else 1)
+sys.exit(0 if fields.get("name") == sys.argv[2] and fields.get("description", "").startswith("Use") else 1)
 EOF
   then ok "skills/$name/SKILL.md"
-  else bad "skills/$name/SKILL.md needs a frontmatter with the name of its folder and a description"; fi
+  else bad "skills/$name/SKILL.md needs a frontmatter with the name of its folder and a description that starts with Use, and says only when the skill is used"; fi
 done
 
 shopt -s nullglob
