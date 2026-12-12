@@ -8,7 +8,7 @@ I do not believe blindly copying somebody else's skills is beneficial. The _idea
 
 | Skill | What |
 |---|---|
-| `clarify` | The primitive for asking questions with the harness pop-up tool, with enough context for you to take a meaningful decision without reading anything else.
+| `clarify` | The primitive for asking questions with the harness pop-up tool, with enough context for you to take a meaningful decision without reading anything else. Heavily composed into other skills.
 | `hand-over` | This is by far my best skill. The agent should only communicate what you NEED to know. And clearly tell you when it is done. |
 | `dev-loop` | Testing small production changes by hand on an offline preview, with rapid turnover. |
 | `night-shift` | Overnight runs that self-verify their work. Remove the daily back and forth. |
