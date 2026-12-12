@@ -1,0 +1,23 @@
+{"timestamp":"2026-10-19T10:00:00.000Z","type":"session_meta","payload":{"id":"fixture-thread","session_id":"fixture-thread","cwd":"/private/tmp/fixture","originator":"codex_exec","cli_version":"0.162.0","source":"exec","model_provider":"openai","base_instructions":{"text":"You are Codex."}}}
+{"timestamp":"2026-10-19T10:00:00.100Z","type":"turn_context","payload":{"cwd":"/private/tmp/fixture","model":"gpt-fixture","turn_id":"t1"}}
+{"timestamp":"2026-10-19T10:00:00.200Z","type":"response_item","payload":{"type":"message","role":"developer","content":[{"type":"input_text","text":"<permissions instructions>sandboxed</permissions instructions>"}]}}
+{"timestamp":"2026-10-19T10:00:00.300Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"# AGENTS.md instructions for /private/tmp/fixture\n\nBe brief."},{"type":"input_text","text":"<environment_context>\n  <cwd>/private/tmp/fixture</cwd>\n</environment_context>"}]}}
+{"timestamp":"2026-10-19T10:00:01.000Z","type":"event_msg","payload":{"type":"user_message","message":"List the files, then add a line.","images":[]}}
+{"timestamp":"2026-10-19T10:00:01.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"List the files, then add a line."},{"type":"input_image","image_url":"data:image/png;base64,AAAA"}]}}
+{"timestamp":"2026-10-19T10:00:02.000Z","type":"response_item","payload":{"type":"reasoning","summary":[],"encrypted_content":"opaque"}}
+{"timestamp":"2026-10-19T10:00:02.050Z","type":"token_usage_record","payload":{"response_id":"r0","usage":{"input_tokens":10,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":2}}}
+{"timestamp":"2026-10-19T10:00:02.100Z","type":"event_msg","payload":{"type":"agent_reasoning","text":"thinking about files"}}
+{"timestamp":"2026-10-19T10:00:03.000Z","type":"response_item","payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\":\"ls\"}","call_id":"call_1"}}
+{"timestamp":"2026-10-19T10:00:03.100Z","type":"token_usage_record","payload":{"response_id":"r1","usage":{"input_tokens":10,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":5}}}
+{"timestamp":"2026-10-19T10:00:04.000Z","type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":[{"type":"input_text","text":"a.txt\nb.txt"}]}}
+{"timestamp":"2026-10-19T10:00:05.000Z","type":"response_item","payload":{"type":"custom_tool_call","name":"apply_patch","input":"*** Begin Patch\n*** Add File: c.txt\n+hello\n*** End Patch","call_id":"call_2","status":"completed"}}
+{"timestamp":"2026-10-19T10:00:05.100Z","type":"token_usage_record","payload":{"response_id":"r2","usage":{"input_tokens":10,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":7}}}
+{"timestamp":"2026-10-19T10:00:06.000Z","type":"response_item","payload":{"type":"custom_tool_call_output","call_id":"call_2","output":"Success. Updated the following files:\nA c.txt"}}
+{"timestamp":"2026-10-19T10:00:07.000Z","type":"response_item","payload":{"type":"function_call","namespace":"mcp__fixture","name":"echo","arguments":"not json","call_id":"call_3"}}
+{"timestamp":"2026-10-19T10:00:07.100Z","type":"token_usage_record","payload":{"response_id":"r3","usage":{"input_tokens":10,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":3}}}
+{"timestamp":"2026-10-19T10:00:07.500Z","type":"response_item","payload":{"type":"function_call_output","call_id":"call_3","output":"echoed"}}
+{"timestamp":"2026-10-19T10:00:08.000Z","type":"response_item","payload":{"type":"message","role":"assistant","phase":"final_answer","content":[{"type":"output_text","text":"Done: two files listed and c.txt added."}]}}
+{"timestamp":"2026-10-19T10:00:08.100Z","type":"event_msg","payload":{"type":"agent_message","message":"Done: two files listed and c.txt added."}}
+{"timestamp":"2026-10-19T10:00:08.200Z","type":"token_usage_record","payload":{"response_id":"r4","usage":{"input_tokens":10,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":5}}}
+not a json line
+{"timestamp":"2026-10-19T10:00:09.000Z","type":"event_msg","payload":{"type":"task_complete","turn_id":"t1"}}
