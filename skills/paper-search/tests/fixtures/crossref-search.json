@@ -1,0 +1,259 @@
+{
+  "status": "ok",
+  "message-type": "work-list",
+  "message-version": "1.0.0",
+  "message": {
+    "facets": {},
+    "total-results": 131532,
+    "items": [
+      {
+        "indexed": {
+          "date-parts": [
+            [
+              2024,
+              9,
+              6
+            ]
+          ],
+          "date-time": "2024-09-06T07:40:29Z",
+          "timestamp": 1725608429224
+        },
+        "publisher-location": "Dordrecht",
+        "reference-count": 17,
+        "publisher": "Springer Netherlands",
+        "isbn-type": [
+          {
+            "type": "print",
+            "value": "9789401063203"
+          },
+          {
+            "type": "electronic",
+            "value": "9789401155106"
+          }
+        ],
+        "content-domain": {
+          "domain": [],
+          "crossmark-restriction": false
+        },
+        "published-print": {
+          "date-parts": [
+            [
+              1997
+            ]
+          ]
+        },
+        "DOI": "10.1007/978-94-011-5510-6_20",
+        "type": "book-chapter",
+        "created": {
+          "date-parts": [
+            [
+              2011,
+              9,
+              13
+            ]
+          ],
+          "date-time": "2011-09-13T19:14:50Z",
+          "timestamp": 1315941290000
+        },
+        "page": "291-305",
+        "source": "Crossref",
+        "is-referenced-by-count": 1,
+        "title": [
+          "Symplectic Integrators for Hill’s Lunar Problem"
+        ],
+        "prefix": "10.1007",
+        "author": [
+          {
+            "given": "J.",
+            "family": "Waldvogel",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          }
+        ],
+        "member": "297",
+        "container-title": [
+          "The Dynamical Behaviour of our Planetary System"
+        ],
+        "language": "en",
+        "link": [
+          {
+            "URL": "http://link.springer.com/content/pdf/10.1007/978-94-011-5510-6_20.pdf",
+            "content-type": "unspecified",
+            "content-version": "vor",
+            "intended-application": "similarity-checking"
+          }
+        ],
+        "deposited": {
+          "date-parts": [
+            [
+              2020,
+              12,
+              4
+            ]
+          ],
+          "date-time": "2020-12-04T19:03:51Z",
+          "timestamp": 1607108631000
+        },
+        "score": 33.764305,
+        "resource": {
+          "primary": {
+            "URL": "http://link.springer.com/10.1007/978-94-011-5510-6_20"
+          }
+        },
+        "issued": {
+          "date-parts": [
+            [
+              1997
+            ]
+          ]
+        },
+        "ISBN": [
+          "9789401063203",
+          "9789401155106"
+        ],
+        "references-count": 17,
+        "URL": "https://doi.org/10.1007/978-94-011-5510-6_20",
+        "published": {
+          "date-parts": [
+            [
+              1997
+            ]
+          ]
+        }
+      },
+      {
+        "indexed": {
+          "date-parts": [
+            [
+              2026,
+              10,
+              4
+            ]
+          ],
+          "date-time": "2026-10-04T14:21:50Z",
+          "timestamp": 1791123710371,
+          "version": "4.1.0"
+        },
+        "publisher-location": "Dordrecht",
+        "reference-count": 49,
+        "publisher": "Springer Netherlands",
+        "isbn-type": [
+          {
+            "value": "9789401048989",
+            "type": "print"
+          },
+          {
+            "value": "9789401120302",
+            "type": "electronic"
+          }
+        ],
+        "content-domain": {
+          "domain": [],
+          "crossmark-restriction": false
+        },
+        "published-print": {
+          "date-parts": [
+            [
+              1993
+            ]
+          ]
+        },
+        "DOI": "10.1007/978-94-011-2030-2_3",
+        "type": "book-chapter",
+        "created": {
+          "date-parts": [
+            [
+              2011,
+              10,
+              20
+            ]
+          ],
+          "date-time": "2011-10-20T19:32:25Z",
+          "timestamp": 1319139145000
+        },
+        "page": "27-43",
+        "source": "Crossref",
+        "is-referenced-by-count": 14,
+        "title": [
+          "Recent Progress in the Theory and Application of Symplectic Integrators"
+        ],
+        "prefix": "10.1007",
+        "author": [
+          {
+            "given": "Haruo",
+            "family": "Yoshida",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "member": "297",
+        "container-title": [
+          "Qualitative and Quantitative Behaviour of Planetary Systems"
+        ],
+        "language": "en",
+        "link": [
+          {
+            "URL": "http://link.springer.com/content/pdf/10.1007/978-94-011-2030-2_3",
+            "content-type": "unspecified",
+            "content-version": "vor",
+            "intended-application": "similarity-checking"
+          }
+        ],
+        "deposited": {
+          "date-parts": [
+            [
+              2019,
+              4,
+              13
+            ]
+          ],
+          "date-time": "2019-04-13T11:38:14Z",
+          "timestamp": 1555155494000
+        },
+        "score": 31.536568,
+        "resource": {
+          "primary": {
+            "URL": "http://link.springer.com/10.1007/978-94-011-2030-2_3"
+          }
+        },
+        "issued": {
+          "date-parts": [
+            [
+              1993
+            ]
+          ]
+        },
+        "ISBN": [
+          "9789401048989",
+          "9789401120302"
+        ],
+        "references-count": 49,
+        "URL": "https://doi.org/10.1007/978-94-011-2030-2_3",
+        "published": {
+          "date-parts": [
+            [
+              1993
+            ]
+          ]
+        }
+      }
+    ],
+    "items-per-page": 2,
+    "query": {
+      "start-index": 0,
+      "search-terms": "symplectic integrators planetary"
+    }
+  }
+}
