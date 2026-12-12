@@ -23,7 +23,7 @@ When I say "queue: ..." in any thread, add this line to the queue with the scree
 
 ## 2. The grill, in the evening
 
-When I start the night shift, interview me once over the whole queue. Use the `grill-me` skill where it is installed, and rounds of questions otherwise. Hold one interview over all items, since I often change one item with my answer on another.
+When I start the night shift, interview me once over the whole queue. Use the `grill-me` skill where it is installed, and rounds of questions otherwise. Run one interview over all items, since I often change one item with my answer on another.
 
 - In the rounds, merge duplicates, split large items, order the items, and drop what I no longer want.
 - Settle these points beside the design: the stopping criterion of each item, every approval that I would be asked for during the run, and where the shift ends.
