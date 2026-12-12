@@ -1,6 +1,6 @@
 ---
 name: clarify
-description: Question the user before a task, keeping a record of every question, then restate the answers and build. Use on "ask me questions before you start", "feel free to ask questions", "ask me more detailed questions with the popup, then proceed", "interview me on this", "ask the questions again", "reask", and "can I amend my answer?". Use it as well when a question popup was dismissed or interrupted, and when resuming a session with open questions.
+description: Use on "ask me questions before you start", "feel free to ask questions", "ask me more detailed questions with the popup, then proceed", "interview me on this", "ask the questions again", "reask", and "can I amend my answer?". Use it as well when a question popup was dismissed or interrupted, and when resuming a session with open questions.
 ---
 
 # Clarify, then build
