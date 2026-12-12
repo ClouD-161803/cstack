@@ -43,17 +43,3 @@ A "done" from me gets a one-line answer with the ledger by number ("1 and 2 ran,
 ## 6. The last line
 
 Only when you talk to me directly (you are not a subagent), and only when you have finished your work, end your turn with the line "That settles this thread ✅️". Finished means that every change is committed, every agent you started has ended, and there is nothing left for me to decide, read, or run.
-
-## Always on
-
-This skill is followed in every session when the line below is in my global instruction file.
-
-```
-Load my `hand-over` skill before the first hand-over of a session, and follow it at the end of every turn.
-```
-
-In Claude Code these rules are checked by the Stop hook `hooks/handover-gate.py`, which is installed with the plugin of this repository. With the hook a session is returned to work in three cases, at most twice per turn.
-
-- Files were changed after the last passing run of the check of their repository.
-- A decision was left to me in the text of the message.
-- The user interface was changed, and the session did not look at the result.
