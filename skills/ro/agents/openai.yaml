@@ -1,0 +1,7 @@
+interface:
+  display_name: "Read only"
+  short_description: "Answer one question without changing anything"
+  default_prompt: "$ro "
+
+policy:
+  allow_implicit_invocation: false
