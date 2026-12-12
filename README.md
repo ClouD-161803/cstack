@@ -13,13 +13,13 @@ I do not believe blindly copying somebody else's skills is beneficial. The _idea
 | `dev-loop` | Testing small production changes by hand on an offline preview, with rapid turnover. |
 | `night-shift` | Overnight runs that self-verify their work. Remove the daily back and forth. |
 | `context-handoff` | Old thread -> New thread |
-| `orchestrate` | Delegating to subagents, sibling sessions, and long jobs, while staying in control of them. |
-| `ui-verify` | Every UI change is clicked through, recorded, and then bug-hunted by a model of another vendor. |
-| `codex-verify` | An adversarial second opinion from another vendor, for a result you cannot check against reference data. |
-| `commit-sequence` | Small commits, one concern each, in an order that builds at every step. |
-| `paper-search` | arXiv, Crossref, and OpenAlex from the shell, with the full text of an arXiv paper. No MCP server. |
-| `youtube` | The transcript and the details of a YouTube video, from the shell. No MCP server. |
-| `ro` | `/ro <question>`: an answer, and nothing changed. |
+| `orchestrate` | Delegation of work. |
+| `ui-verify` | Bug-hunting UI across platforms. |
+| `codex-verify` | Sol code review, before the PR is made. |
+| `commit-sequence` | For when you need to look at the code. The agent implements the change end to end, then you commit it in bite-sized pieces. |
+| `paper-search` | arXiv, Crossref, and OpenAlex from CLI. No MCP server. |
+| `youtube` | Retrieve YouTube video transcripts from CLI. No MCP server. |
+| `ro` | Read-only mode. You type 3 characters. |
 
 ## Installing
 
