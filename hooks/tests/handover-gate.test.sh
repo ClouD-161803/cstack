@@ -73,7 +73,6 @@ elif kind == "delegated":
     e = user("Delegated task node:delegated-task:command%3Amcp%3Aabc (Fix it) in child thread "
              "thread:delegated-task:command%3Amcp%3Aabc [completed]:\n" + arg, promptSource="sdk", turnOrigin="sdk")
 elif kind == "feedback":
-    # the fields of a real entry that Claude Code 2.1.337 wrote after a Stop hook blocked with the reason ARG
     e = user("Stop hook feedback:\n" + arg, isMeta=True, rowSource="hook", hookText=True)
 elif kind == "say":
     e = {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": arg}]}}
@@ -90,7 +89,6 @@ elif kind == "denied":
 elif kind == "error":
     e = user([{"type": "tool_result", "tool_use_id": tid, "is_error": True, "content": arg}])
 elif kind == "tool":
-    # arg is JSON: {"name": ..., "input": ...}
     spec = json.loads(arg)
     e = use(spec["name"], spec.get("input") or {})
 elif kind == "bash":
@@ -331,7 +329,6 @@ expect "A a command of 6000 indented blank lines is no run" block "$(payload "$T
 new f3m; entry Edit "$FX/r2/src/y.c"; entry bash "make install"
 expect "A a bare program counts only with the whole check command" block "$(payload "$T")"
 
-# ---- refused runs of the check ------------------------------------------------------------------------
 new r1; entry Edit "$FX/r1/bin/x.py"; entry bash "bin/check --changed" b1; entry rejected x b1
 expect "A a run rejected in the permission prompt does not count" block "$(payload "$T")"
 for msg in "PreToolUse:Bash hook error: denied" \
@@ -348,7 +345,6 @@ new r4; entry Edit "$FX/r1/bin/x.py"; entry bash "bin/check --changed" b1; entry
 entry bash "bin/check --changed" b2; entry result ok b2
 expect "A a run after a rejected one counts" silent "$(payload "$T")"
 
-# ---- Bash edits ---------------------------------------------------------------------------------------
 new be1; entry bash "sed -i '' 's/a/b/' $FX/r1/bin/x.py"
 expect "A sed -i counts as an edit" block "$(payload "$T")"
 new be2; entry bash $'cat > '"$FX"$'/r1/bin/x.py <<'"'"'EOF'"'"'\nprint(1)\nEOF'
@@ -364,7 +360,6 @@ expect "A Bash write to .md or .log does not count" silent "$(payload "$T")"
 new be7; entry bash "sed -i '' 's/a/b/' $FX/r1/bin/x.py" b1; entry rejected x b1
 expect "A rejected Bash edit does not count" silent "$(payload "$T")"
 
-# ---- C. UI self-verification and visual artifacts -----------------------------------------------------
 mkdir -p "$FX/home/plainweb/src" "$FX/home/plainweb/tests" "$FX/home/web/src"
 repo "$FX/home/web" "npm run check"
 UI_IMG=$'Fixed the button alignment.\n\n![Desktop](/tmp/ui-evidence/after.png)'
@@ -419,7 +414,6 @@ expect "C Bash edit to UI file triggers UI gate" block "$(payload "$T")"
 new ui15; entry Edit "$FX/home/plainweb/index.html"
 expect "C UI gate applies in bypass mode" block "$(payload "$T" "All done." bypassPermissions)"
 
-# a dev loop, i.e. a session in which the person tests each change by hand on a preview
 for typed in "let us start a dev loop on the nav" "Dev-Loop please" "/dev-loop fix the header" "DEV LOOP"; do
   new dl1; entry human "$typed"; entry Edit "$FX/home/plainweb/index.html"
   expect "C UI gate is skipped in a dev loop: $typed" silent "$(payload "$T")"
@@ -455,7 +449,6 @@ new dl9; entry human "start a dev loop"; entry Edit "$FX/home/plainweb/index.htm
 expect "B applies in a dev loop" block "$(payload "$T" "$DECIDE")"
 says "B in a dev loop it points at the popup" "question popup"
 
-# settings from the environment
 mkdir -p "$FX/home/my-site"
 new env1; entry Edit "$FX/home/my-site/main.js"
 expect "C a script outside the UI folders is no UI file" silent "$(payload "$T")"
@@ -470,8 +463,7 @@ expect "C HANDOVER_GATE_CHILD_CHECK exiting 1 keeps the UI gate" block "$(payloa
 expect "C HANDOVER_GATE_CHILD_CHECK naming a missing file keeps the UI gate" block "$(payload "$T")" \
   HANDOVER_GATE_CHILD_CHECK="$FX/none.sh"
 
-# ---- D. Codex harness (--harness codex) ---------------------------------------------------------------
-expect_h() {  # expect_h HARNESS LABEL WANT PAYLOAD [VAR=VALUE ...]
+expect_h() {
   local harness="$1" label="$2" want="$3" body="$4" out rc got; shift 4
   out="$(printf '%s' "$body" | env -u T3CODE_THREAD_ID -u HANDOVER_GATE_UI_SEGMENTS -u HANDOVER_GATE_CHILD_CHECK HOME="$FX/home" "$@" "$PY" -I "$SUT" --harness "$harness")"; rc=$?
   if [ $rc -ne 0 ]; then got="exit $rc"; REASON=""
@@ -522,7 +514,6 @@ write_rollout("ui-subagent.jsonl", [sub_meta, umsg, patch_ui, patch_ui_ok])
 write_rollout("bounce1.jsonl", [meta, umsg, patch_py, patch_ok, fb])
 write_rollout("bounce2.jsonl", [meta, umsg, patch_py, patch_ok, fb, fb])
 
-# Real Codex 0.173+ code-mode exec emits event_msg item_completed (FileChange, CommandExecution, McpToolCall)
 fc_py = {"type": "event_msg", "payload": {"type": "item_completed", "item": {
     "type": "FileChange", "id": "exec-1", "status": "completed",
     "changes": {"%s/r1/bin/x.py" % fx: {"type": "update", "move_path": None}}}}}
