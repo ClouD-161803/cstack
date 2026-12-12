@@ -1,11 +1,11 @@
 ---
 name: hand-over
-description: End a turn with a hand-over, the message in which the work is returned to the user, with a numbered list of what is left for the user and a question popup for each decision. Follow it at the end of every turn. Use on "hand over", "hand it over", "what is left for me", and "what do I need to run", and when a Stop hook returns the session to work. Not for moving a role to a fresh session, which is `context-handoff`.
+description: Used every time the MAIN THREAD AGENT hands over at the end of its turn.
 ---
 
 # Hand-over
 
-A hand-over is the message with which you end a turn and return the work to me. It is the first message I read, and often the only one. Follow these rules at the end of every turn.
+A hand-over is the message with which you end your turn. It is, very often, the only message I will read.
 
 ## 1. Before the message
 
