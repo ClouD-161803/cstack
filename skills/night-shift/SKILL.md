@@ -1,6 +1,6 @@
 ---
 name: night-shift
-description: Use on "night shift", "/night-shift", "run it overnight", "nobody will watch this", "grill the queue", and before any run that nobody watches. Use it as well on "queue: ...", with which one item is added to the queue and nothing else is done.
+description: 'Use on "night shift", "/night-shift", "run it overnight", "nobody will watch this", "grill the queue", and before any run that nobody watches. Use it as well on "queue: ...", with which one item is added to the queue and nothing else is done.'
 ---
 
 <!-- The rules of proof and of review follow the full-stop and full-send skills of tstack by Theo Browne, https://github.com/t3dotgg/tstack. -->
