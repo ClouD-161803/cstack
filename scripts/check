@@ -10,16 +10,35 @@ for manifest in .claude-plugin/plugin.json .claude-plugin/marketplace.json hooks
   else bad "$manifest is not valid JSON"; fi
 done
 
+python3 -c 'import yaml' 2>/dev/null ||
+  printf 'skip the YAML parse of each frontmatter: PyYAML is not installed (pip install pyyaml)\n'
+
 for skill in skills/*/; do
   name=$(basename "$skill")
-  if python3 - "$skill/SKILL.md" "$name" <<'EOF'
+  if err=$(python3 - "$skill/SKILL.md" "$name" 2>&1 <<'EOF'
 import re, sys
 text = open(sys.argv[1], encoding="utf-8").read()
 front = re.match(r"---\n(.*?)\n---\n", text, re.S)
-fields = dict(line.split(": ", 1) for line in front.group(1).splitlines() if ": " in line) if front else {}
-sys.exit(0 if fields.get("name") == sys.argv[2] and fields.get("description", "").startswith("Use") else 1)
+try:
+    import yaml
+except ImportError:
+    yaml = None
+if not front:
+    fields = {}
+elif yaml:
+    try:
+        fields = yaml.safe_load(front.group(1))
+    except yaml.YAMLError as e:
+        sys.exit("its frontmatter is not valid YAML: " + " ".join(str(e).split()))
+    fields = fields if isinstance(fields, dict) else {}
+else:
+    fields = {k: v.strip("'\"") for k, v in (line.split(": ", 1) for line in front.group(1).splitlines() if ": " in line)}
+description = fields.get("description")
+sys.exit(0 if fields.get("name") == sys.argv[2] and isinstance(description, str) and description.startswith("Use") else 1)
 EOF
+  )
   then ok "skills/$name/SKILL.md"
+  elif [ -n "$err" ]; then bad "skills/$name/SKILL.md: $err"
   else bad "skills/$name/SKILL.md needs a frontmatter with the name of its folder and a description that starts with Use, and says only when the skill is used"; fi
 done
 
