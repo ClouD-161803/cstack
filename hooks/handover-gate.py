@@ -415,9 +415,9 @@ def parse_claude_events(path, cwd):
                         events.append(("edit", target))
                 elif name == "Bash" and isinstance(tool_input.get("command"), str):
                     command = tool_input["command"]
-                    events.append(("bash_run", command))
                     for edit_path in bash_edit_paths(command, cwd):
                         events.append(("edit", edit_path))
+                    events.append(("bash_run", command))
                     if bash_visual_check(command):
                         events.append(("visual_check", "tool"))
                 else:
@@ -504,9 +504,9 @@ def parse_codex_events(path, cwd):
                 if isinstance(item_cwd, str) and item_cwd.startswith("file://"):
                     item_cwd = item_cwd[len("file://"):]
                 if isinstance(command, str) and command:
-                    events.append(("bash_run", command))
                     for edit_path in bash_edit_paths(command, item_cwd):
                         events.append(("edit", edit_path))
+                    events.append(("bash_run", command))
                     if bash_visual_check(command):
                         events.append(("visual_check", "tool"))
             elif itype == "McpToolCall" and item.get("status") == "completed" and item_id not in seen_ids:
@@ -564,9 +564,9 @@ def parse_codex_events(path, cwd):
                         command = (command[-1] if len(command) >= 3 and command[1] in ("-c", "-lc")
                                    else " ".join(str(x) for x in command))
                     if isinstance(command, str) and command:
-                        events.append(("bash_run", command))
                         for edit_path in bash_edit_paths(command, cwd):
                             events.append(("edit", edit_path))
+                        events.append(("bash_run", command))
                         if bash_visual_check(command):
                             events.append(("visual_check", "tool"))
                 else:
@@ -655,9 +655,9 @@ def parse_antigravity_events(path, cwd):
                 elif name in ("run_command", "shell"):
                     command = args.get("CommandLine") or args.get("command") or ""
                     if isinstance(command, str) and command:
-                        events.append(("bash_run", command))
                         for edit_path in bash_edit_paths(command, cwd):
                             events.append(("edit", edit_path))
+                        events.append(("bash_run", command))
                         if bash_visual_check(command):
                             events.append(("visual_check", "tool"))
                 else:

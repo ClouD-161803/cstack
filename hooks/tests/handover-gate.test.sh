@@ -361,6 +361,8 @@ new be4; entry bash "printf 'x = 1\n' | tee $FX/r1/bin/x.py"
 expect "A tee write counts as an edit" block "$(payload "$T")"
 new be5; entry bash "sed -i '' 's/a/b/' $FX/r1/bin/x.py"; entry bash "bin/check --changed"
 expect "A Bash edit followed by passing check passes" silent "$(payload "$T")"
+new bsame; entry bash "sed -i '' 's/a/b/' $FX/r1/bin/x.py && bin/check --changed"
+expect "A a check in the same command as the edit counts" silent "$(payload "$T")"
 new be6; entry bash "echo hi > $FX/r1/notes.md"; entry bash "echo hi > $FX/r1/run.log"
 expect "A Bash write to .md or .log does not count" silent "$(payload "$T")"
 new be7; entry bash "sed -i '' 's/a/b/' $FX/r1/bin/x.py" b1; entry rejected x b1
@@ -796,6 +798,13 @@ def write_rollout(name, rows):
 umsg = {"type": "event_msg", "payload": {"type": "item_completed", "item": {"type": "UserMessage", "content": [{"type": "text", "text": "what is X?"}]}}}
 write_rollout("talk.jsonl", [{"type": "session_meta", "payload": {"id": "cx2", "source": "vscode"}}, umsg])
 write_rollout("talk-exec.jsonl", [{"type": "session_meta", "payload": {"id": "cx3", "source": "exec"}}, umsg])
+fx = os.path.dirname(cx)
+same = {"type": "response_item", "payload": {"type": "function_call", "call_id": "m1", "name": "exec_command",
+        "arguments": json.dumps({"cmd": "sed -i '' 's/a/b/' %s/r1/bin/x.py && bin/check --changed" % fx})}}
+same_ok = {"type": "response_item", "payload": {"type": "function_call_output", "call_id": "m1",
+           "output": "Process exited with code 0\nOK"}}
+write_rollout("same-command.jsonl", [{"type": "session_meta", "payload": {"id": "cx4", "source": "vscode"}}, umsg,
+                                     same, same_ok])
 EOF
 expect_h codex "E a message that ends with neither is sent back" block "$(payload "$CX/talk.jsonl" "X is Y.")"
 says "E codex: the reason quotes the settle line" "$SETTLE"
@@ -804,6 +813,7 @@ expect_h codex "E a numbered list passes" silent "$(payload "$CX/talk.jsonl" "X 
 
 1. Read the note.")"
 expect_h codex "E an unattended run is skipped" silent "$(payload "$CX/talk-exec.jsonl" "X is Y.")"
+expect_h codex "a check in the same command as the edit counts" silent "$(payload "$CX/same-command.jsonl")"
 
 "$PY" - "$L" <<'EOF'
 import json, os, sys
