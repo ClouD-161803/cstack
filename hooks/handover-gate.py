@@ -40,6 +40,7 @@ SCRATCH_ROOTS = tuple(sorted({os.path.realpath(root) + "/" for root in (
     "/private/tmp", "/tmp", "/private/var/folders", os.environ.get("TMPDIR") or "/private/tmp",
     os.path.join(HOME, ".t3", "scratch"))}))
 CHILD_CHECK_SCRIPT = os.environ.get("HANDOVER_GATE_CHILD_CHECK", "")
+REMOTE_ORIGIN_SCRIPT = os.environ.get("HANDOVER_GATE_REMOTE_ORIGIN", "")
 
 LINE_LEAD_PATTERN = r"(?:^[ \t#>]*(?:[-*+][ \t]+|\d+\.[ \t]+)?(?:\*\*)?|[.!?:][ \t]+(?:\*\*)?)"
 DECISION_CUES = re.compile(r"^[ \t#>]*(?:\*\*)?For you to decide"
@@ -64,8 +65,13 @@ SENT_BACK_UI = "UI files changed after your last visual check"
 SENT_BACK_EMBED = "embed the captured screenshot or walkthrough video inline"
 SENT_BACK_DECISION = "leaves a decision to the user in text"
 SENT_BACK_ENDING = "End your hand-over as the `hand-over` skill asks"
+SENT_BACK_LOOPBACK = "links a loopback address"
 SETTLE_LINE = "That settles this thread \u2705\ufe0f"
 SETTLE = re.compile(r"^That settles this thread \u2705\ufe0f?$")
+LOOPBACK_LINK = re.compile(r"(?<![\w.@-])(?:(?P<scheme>https?)://)?"
+                           r"(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1\])(?![\w-]|\.\w)"
+                           r"(?::(?P<port>\d{1,5}))?(?P<path>/[^\s)\]>`'\"]*)?")
+REMOTE_ORIGIN = re.compile(r"^https?://[^\s/]+$")
 LIST_ITEM = re.compile(r"^( {0,3})(\d+)\.(?:[ \t]|$)")
 LIST_BREAK = re.compile(r"^ {0,3}(?:#|(?:[-*_][ \t]*){3,}$)")
 OPEN_QUESTIONS = re.compile(r"^[ \t]*(?:#+[ \t]*)?(?:\*\*)?Open questions(?:\*\*)?:?[ \t]*$", re.M)
@@ -772,6 +778,40 @@ def final_list(lines):
     return numbers
 
 
+def loopback_links(message):
+    links, fence = [], None
+    for line in message.split("\n"):
+        fence_match = CODE_FENCE.match(line)
+        if fence:
+            if fence_match and line.strip().startswith(fence):
+                fence = None
+            continue
+        if fence_match:
+            fence = line.strip()[:3]
+            continue
+        for match in LOOPBACK_LINK.finditer(line):
+            if not (match.group("scheme") or match.group("port")):
+                continue
+            raw = match.group("path") or ""
+            path = raw.rstrip(".,;:!?")
+            link = match.group(0)[:len(match.group(0)) - len(raw)] + path
+            if link not in [found for found, _, _ in links]:
+                links.append((link, match.group("port"), path))
+    return links
+
+
+def remote_origin():
+    if not os.path.isfile(REMOTE_ORIGIN_SCRIPT):
+        return None
+    try:
+        done = subprocess.run(["/bin/sh", REMOTE_ORIGIN_SCRIPT], stdin=subprocess.DEVNULL, capture_output=True,
+                              text=True, timeout=3)
+    except Exception:
+        return None
+    origin = done.stdout.strip().rstrip("/")
+    return origin if done.returncode == 0 and REMOTE_ORIGIN.match(origin) else None
+
+
 def ending_problem(message):
     lines = message.rstrip().split("\n")
     if SETTLE.match(lines[-1].strip()):
@@ -865,6 +905,15 @@ def decide(payload, harness="claude"):
                 "decide, or run, and then it does not say \"%s\". If work is still running, say so in a numbered "
                 "item. Say plainly whether this thread is settled."
                 % (problem, SENT_BACK_ENDING, SETTLE_LINE, SETTLE_LINE))
+
+    links = loopback_links(message) if isinstance(message, str) else []
+    origin = remote_origin() if links else None
+    if origin and not (child if child is not None else delegated_child(harness, payload, path)):
+        reasons.append(
+            "Your hand-over %s: %s. Such a link opens only on this machine, and the user also opens links from other "
+            "devices. Link each one on %s instead, as in %s, and serve its port there first if it is not served yet."
+            % (SENT_BACK_LOOPBACK, ", ".join(link for link, _, _ in links[:3]), origin,
+               ", ".join(origin + (":" + port if port else "") + path for _, port, path in links[:3])))
 
     return "\n\n".join(reasons) or None
 

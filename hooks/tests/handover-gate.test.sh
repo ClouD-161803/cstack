@@ -117,7 +117,7 @@ print(json.dumps({"session_id": "handover-gate-test", "transcript_path": sys.arg
 
 expect() {
   local label="$1" want="$2" body="$3" out rc got; shift 3
-  out="$(printf '%s' "$body" | env -u T3CODE_THREAD_ID -u HANDOVER_GATE_UI_SEGMENTS -u HANDOVER_GATE_CHILD_CHECK HOME="$FX/home" "$@" "$PY" -I "$SUT")"; rc=$?
+  out="$(printf '%s' "$body" | env -u T3CODE_THREAD_ID -u HANDOVER_GATE_UI_SEGMENTS -u HANDOVER_GATE_CHILD_CHECK -u HANDOVER_GATE_REMOTE_ORIGIN HOME="$FX/home" "$@" "$PY" -I "$SUT")"; rc=$?
   if [ $rc -ne 0 ]; then got="exit $rc"; REASON=""
   elif [ -z "$out" ]; then got=silent; REASON=""
   else
@@ -481,7 +481,7 @@ expect "C HANDOVER_GATE_CHILD_CHECK naming a missing file keeps the UI gate" blo
 
 expect_h() {
   local harness="$1" label="$2" want="$3" body="$4" out rc got; shift 4
-  out="$(printf '%s' "$body" | env -u T3CODE_THREAD_ID -u HANDOVER_GATE_UI_SEGMENTS -u HANDOVER_GATE_CHILD_CHECK HOME="$FX/home" "$@" "$PY" -I "$SUT" --harness "$harness")"; rc=$?
+  out="$(printf '%s' "$body" | env -u T3CODE_THREAD_ID -u HANDOVER_GATE_UI_SEGMENTS -u HANDOVER_GATE_CHILD_CHECK -u HANDOVER_GATE_REMOTE_ORIGIN HOME="$FX/home" "$@" "$PY" -I "$SUT" --harness "$harness")"; rc=$?
   if [ $rc -ne 0 ]; then got="exit $rc"; REASON=""
   elif [ -z "$out" ] || [ "$out" = "{}" ]; then got=silent; REASON=""
   else
@@ -787,6 +787,43 @@ new end3; entry Edit "$FX/r1/bin/x.py"
 expect "E joins the check of an edit in one block" block "$(payload "$T" "All done.")"
 says "E joined: the check" "Run \`bin/check --changed\`"
 says "E joined: the ending" "whether this thread is settled"
+
+printf 'echo https://box.tail0.ts.net/\n' > "$FX/origin.sh"; printf 'exit 1\n' > "$FX/origin-none.sh"
+ORIGIN="HANDOVER_GATE_REMOTE_ORIGIN=$FX/origin.sh"
+new loop0
+expect "L a loopback link is sent back" block "$(payload "$T" "Open http://localhost:8137/catalog/ to test it.
+
+$SETTLE")" "$ORIGIN"
+says "L it names the loopback link" "http://localhost:8137/catalog/"
+says "L it gives the same page on the remote origin" "https://box.tail0.ts.net:8137/catalog/"
+lacks "L it leaves the ending alone" "whether this thread is settled"
+for msg in "Served on 127.0.0.1:8138." "See http://127.0.0.1:8138/ now." "Listening at localhost:3000." \
+  "Open [the page](http://localhost:5173/a?b=1)." "At http://[::1]:5173/x." "At \`http://0.0.0.0:8000\`."; do
+  expect "L sent back: $msg" block "$(payload "$T" "$msg
+
+$SETTLE")" "$ORIGIN"
+done
+for msg in "Open https://box.tail0.ts.net:8137/catalog/ to test it." "The server listens on localhost only." \
+  "Run it:
+
+\`\`\`fish
+curl http://localhost:8137/
+\`\`\`" "See http://localhost.example.com:80/ for it." "See https://example.org/catalog/."; do
+  expect "L passes: $(printf '%s' "$msg" | head -1 | cut -c1-40)" silent "$(payload "$T" "$msg
+
+$SETTLE")" "$ORIGIN"
+done
+LOOP="Open http://localhost:8137/ to test it.
+
+$SETTLE"
+expect "L with an empty origin command a loopback link passes" silent "$(payload "$T" "$LOOP")" HANDOVER_GATE_REMOTE_ORIGIN=
+expect "L an origin command that fails lets it pass" silent "$(payload "$T" "$LOOP")" \
+  HANDOVER_GATE_REMOTE_ORIGIN="$FX/origin-none.sh"
+expect "L is skipped in a delegated child" silent "$(payload "$T" "$LOOP")" "$ORIGIN" \
+  T3CODE_THREAD_ID=thread:delegated-task:abc
+expect "L is skipped for a subagent" silent "$(payload "$T" "$LOOP" auto 0 agent-1)" "$ORIGIN"
+new loop1; entry human "start a dev loop"
+expect "L applies in a dev loop" block "$(payload "$T" "$LOOP")" "$ORIGIN"
 
 "$PY" - "$CX" <<'EOF'
 import json, os, sys
