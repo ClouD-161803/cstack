@@ -102,13 +102,17 @@ else:
 print(json.dumps(e))' "$1" "$2" "${3:-t}" >> "$T"
 }
 new() { T="$FX/t-$1.jsonl"; : > "$T"; entry human "please do the work"; }
+SETTLE="That settles this thread ✅️"
+DONE="All done.
+
+$SETTLE"
 
 payload() {
   "$PY" -c 'import json, sys
 print(json.dumps({"session_id": "handover-gate-test", "transcript_path": sys.argv[1], "cwd": "/private/tmp",
                   "permission_mode": sys.argv[3], "hook_event_name": "Stop", "stop_hook_active": sys.argv[4] == "1",
                   "agent_id": sys.argv[5] or None, "last_assistant_message": sys.argv[2]}))' \
-    "$1" "${2:-All done.}" "${3:-auto}" "${4:-0}" "${5:-}"
+    "$1" "${2:-$DONE}" "${3:-auto}" "${4:-0}" "${5:-}"
 }
 
 expect() {
@@ -175,7 +179,7 @@ expect "A an edit through a linked folder finds the repo of the target" block "$
 says "A it names the repo of the target" "under $FX/r2 after"
 
 new a14; entry Edit "$FX/r1/bin/x.py"
-expect "A applies in bypass" block "$(payload "$T" "All done." bypassPermissions)"
+expect "A applies in bypass" block "$(payload "$T" "$DONE" bypassPermissions)"
 expect "A applies in a delegated child" block "$(payload "$T")" T3CODE_THREAD_ID=thread:delegated-task:abc
 
 expect "stop_hook_active is silent" silent "$(payload "$T" "All done." auto 1)"
@@ -213,7 +217,9 @@ for msg in "I decided whether to use X by reading the code." \
            "Next we still need to Decide whether to merge, which I did." \
            "You can say whether it works later, nothing is pending." \
            "The function tests whether the flag is set."; do
-  expect "B near miss: $(printf '%s' "$msg" | cut -c1-40)" silent "$(payload "$T" "$msg")"
+  expect "B near miss: $(printf '%s' "$msg" | cut -c1-40)" silent "$(payload "$T" "$msg
+
+$SETTLE")"
 done
 
 DECIDE="Done.
@@ -362,15 +368,23 @@ expect "A rejected Bash edit does not count" silent "$(payload "$T")"
 
 mkdir -p "$FX/home/plainweb/src" "$FX/home/plainweb/tests" "$FX/home/web/src"
 repo "$FX/home/web" "npm run check"
-UI_IMG=$'Fixed the button alignment.\n\n![Desktop](/tmp/ui-evidence/after.png)'
-UI_VID=$'Updated the orbit animation.\n\n![Walkthrough](/tmp/ui-evidence/walk.mp4)'
+UI_IMG="Fixed the button alignment.
+
+![Desktop](/tmp/ui-evidence/after.png)
+
+$SETTLE"
+UI_VID="Updated the orbit animation.
+
+![Walkthrough](/tmp/ui-evidence/walk.mp4)
+
+$SETTLE"
 
 new ui1; entry Edit "$FX/home/plainweb/index.html"
 expect "C UI edit without visual check blocks" block "$(payload "$T")"
 says "C reason mentions UI visual verification" "UI files"
 new ui2; entry Edit "$FX/home/plainweb/src/styles.css"
 entry tool '{"name":"mcp__t3-code__preview_snapshot","input":{"includeImage":true,"save":true}}' p1; entry result ok p1
-expect "C UI edit with snapshot but no embedded image blocks" block "$(payload "$T" "All done.")"
+expect "C UI edit with snapshot but no embedded image blocks" block "$(payload "$T" "$DONE")"
 says "C reason asks to embed screenshot or video" "embed"
 new ui3; entry Edit "$FX/home/plainweb/src/styles.css"
 entry tool '{"name":"mcp__t3-code__preview_snapshot","input":{"includeImage":true}}' p1; entry result ok p1
@@ -396,7 +410,7 @@ entry Edit "$FX/home/plainweb/index.html"
 expect "C visual check before last UI edit still blocks" block "$(payload "$T" "$UI_IMG")"
 new ui8; entry Edit "$FX/home/plainweb/index.html"
 entry tool '{"name":"mcp__t3-code__html_render","input":{"html":"<h1>ok</h1>"}}' p1; entry result ok p1
-expect "C html_render after UI edit satisfies both evidence and display" silent "$(payload "$T" "All done.")"
+expect "C html_render after UI edit satisfies both evidence and display" silent "$(payload "$T" "$DONE")"
 new ui9; entry Edit "$FX/home/plainweb/src/app.test.tsx"; entry Edit "$FX/home/plainweb/tests/ui.spec.ts"
 expect "C UI test files do not trigger UI gate" silent "$(payload "$T")"
 new ui10; entry Edit "$FX/scratch-page/index.html"
@@ -412,7 +426,7 @@ expect "C UI gate is silent when turn asked a question" silent "$(payload "$T")"
 new ui14; entry bash $'cat > '"$FX"$'/home/plainweb/index.html <<'"'"'EOF'"'"'\n<h1>hi</h1>\nEOF'
 expect "C Bash edit to UI file triggers UI gate" block "$(payload "$T")"
 new ui15; entry Edit "$FX/home/plainweb/index.html"
-expect "C UI gate applies in bypass mode" block "$(payload "$T" "All done." bypassPermissions)"
+expect "C UI gate applies in bypass mode" block "$(payload "$T" "$DONE" bypassPermissions)"
 
 for typed in "let us start a dev loop on the nav" "Dev-Loop please" "/dev-loop fix the header" "DEV LOOP"; do
   new dl1; entry human "$typed"; entry Edit "$FX/home/plainweb/index.html"
@@ -595,8 +609,9 @@ exit1 = {"type": "GENERIC", "status": "DONE", "content": "Command exited with co
 exit0 = {"type": "GENERIC", "status": "DONE", "content": "Command exited with code 0.\nOK"}
 w_ui = {"type": "PLANNER_RESPONSE", "tool_calls": [{"name": "edit_file", "args": {"Path": json.dumps(fx + "/home/plainweb/index.html")}}]}
 snap = {"type": "PLANNER_RESPONSE", "tool_calls": [{"name": "mcp_t3-code_tool_call", "args": {"name": json.dumps("preview_snapshot"), "arguments": json.dumps({"includeImage": True})}}]}
-say_plain = {"type": "PLANNER_RESPONSE", "content": "All done."}
-say_img = {"type": "PLANNER_RESPONSE", "content": "Fixed.\n\n![Desktop](/tmp/ui-evidence/after.png)"}
+settle = "\n\nThat settles this thread \u2705\ufe0f"
+say_plain = {"type": "PLANNER_RESPONSE", "content": "All done." + settle}
+say_img = {"type": "PLANNER_RESPONSE", "content": "Fixed.\n\n![Desktop](/tmp/ui-evidence/after.png)" + settle}
 
 write_tr("transcript.jsonl", [u, w_py, ok, say_plain])
 write_tr("failed.jsonl", [u, w_py, ok, run_chk, exit1, say_plain])
@@ -674,5 +689,135 @@ lacks "cap: the early edit is cut off" "under $FX/r1"
 secs=$("$PY" -c "print('%.2f' % ($t1 - $t0))")
 if "$PY" -c "import sys; sys.exit(0 if $secs < 5 else 1)"; then pass "cap: a 31 MB transcript took ${secs}s"
 else fail "cap: a 31 MB transcript took ${secs}s, over 5s"; fi
+
+new end0
+for msg in "$DONE" "All done.
+
+$SETTLE
+" "Fixed it.
+
+1. Read the verdict." "Fixed it.
+
+That settles this thread ✅" "Ported it.
+
+1. Run the build:
+   \`\`\`fish
+   make
+   \`\`\`
+2. Decide on the flag.
+   The old one still works.
+3. Merge it:
+\`\`\`fish
+git merge x
+\`\`\`" "Done.
+
+1. Send the brief to the other agent.
+2. **Run** the deck.
+   1. nested
+   2. items"; do
+  expect "E ends well: $(printf '%s' "$msg" | tail -1 | cut -c1-30)" silent "$(payload "$T" "$msg")"
+done
+
+for msg in "All done." "Fixed it.
+
+- Run the build." "Fixed it.
+
+1. Run the build.
+3. Read the log." "Fixed it.
+
+2. Run the build.
+3. Read the log." "Fixed it.
+
+1. Run the build.
+
+Let me know how it goes." "That settles this thread ✅️
+
+1. Run the build." "Fixed it.
+
+That settles this thread ✅️ for now." "Fixed it.
+That settles this thread ✅️
+
+More text." "Fixed it.
+
+\`\`\`
+1. Run the build.
+\`\`\`" "Fixed it.
+
+1. Run the build.
+
+## Notes"; do
+  expect "E ends badly: $(printf '%s' "$msg" | tail -1 | cut -c1-30)" block "$(payload "$T" "$msg")"
+done
+says "E the reason quotes the settle line" "$SETTLE"
+says "E the reason asks for a numbered list" "numbered list"
+says "E the reason asks whether the thread is settled" "whether this thread is settled"
+expect "E a list and the settle line" block "$(payload "$T" "That settles this thread ✅️
+
+1. Run the build.")"
+says "E it names the settle line above the list" "also says"
+expect "E a skipped number" block "$(payload "$T" "Fixed it.
+
+1. Run the build.
+3. Read the log.")"
+says "E it names the skipped number" "1, 3"
+
+expect "E applies in bypass" block "$(payload "$T" "All done." bypassPermissions)"
+expect "E applies in a top-level T3 thread" block "$(payload "$T" "All done.")" T3CODE_THREAD_ID=thread:abc
+expect "E is skipped for a subagent" silent "$(payload "$T" "All done." auto 0 agent-1)"
+expect "E is skipped in a delegated child" silent "$(payload "$T" "All done.")" T3CODE_THREAD_ID=thread:delegated-task:abc
+expect "E is skipped when HANDOVER_GATE_CHILD_CHECK says child" silent "$(payload "$T" "All done.")" \
+  HANDOVER_GATE_CHILD_CHECK="$FX/child-yes.sh"
+expect "E applies when HANDOVER_GATE_CHILD_CHECK says top level" block "$(payload "$T" "All done.")" \
+  HANDOVER_GATE_CHILD_CHECK="$FX/child-no.sh"
+expect "E an empty message is skipped" silent "$(payload "$T" "")"
+expect "E a missing message is skipped" silent \
+  "$("$PY" -c 'import json, sys; print(json.dumps({"session_id": "s", "transcript_path": sys.argv[1], "cwd": "/private/tmp"}))' "$T")"
+new end1; entry human "start a dev loop"
+expect "E is skipped in a dev loop" silent "$(payload "$T" "All done.")"
+new end2
+expect "E the first stop is sent back" block "$(payload "$T" "All done.")"
+END_REASON="$REASON"
+entry feedback "$END_REASON"; entry say "All done."
+expect "E the second stop is sent back too" block "$(payload "$T" "All done." auto 1)"
+entry feedback "$END_REASON"; entry say "All done."
+expect "E the third stop passes after two bounces" silent "$(payload "$T" "All done." auto 1)"
+new end3; entry Edit "$FX/r1/bin/x.py"
+expect "E joins the check of an edit in one block" block "$(payload "$T" "All done.")"
+says "E joined: the check" "Run \`bin/check --changed\`"
+says "E joined: the ending" "whether this thread is settled"
+
+"$PY" - "$CX" <<'EOF'
+import json, os, sys
+cx = sys.argv[1]
+def write_rollout(name, rows):
+    with open(os.path.join(cx, name), "w") as fh:
+        for r in rows:
+            fh.write(json.dumps(r) + "\n")
+umsg = {"type": "event_msg", "payload": {"type": "item_completed", "item": {"type": "UserMessage", "content": [{"type": "text", "text": "what is X?"}]}}}
+write_rollout("talk.jsonl", [{"type": "session_meta", "payload": {"id": "cx2", "source": "vscode"}}, umsg])
+write_rollout("talk-exec.jsonl", [{"type": "session_meta", "payload": {"id": "cx3", "source": "exec"}}, umsg])
+EOF
+expect_h codex "E a message that ends with neither is sent back" block "$(payload "$CX/talk.jsonl" "X is Y.")"
+says "E codex: the reason quotes the settle line" "$SETTLE"
+expect_h codex "E a settled message passes" silent "$(payload "$CX/talk.jsonl")"
+expect_h codex "E a numbered list passes" silent "$(payload "$CX/talk.jsonl" "X is Y.
+
+1. Read the note.")"
+expect_h codex "E an unattended run is skipped" silent "$(payload "$CX/talk-exec.jsonl" "X is Y.")"
+
+"$PY" - "$L" <<'EOF'
+import json, os, sys
+logs = sys.argv[1]
+u = {"type": "USER_INPUT", "source": "USER_EXPLICIT", "content": "<user_request>what is X?</user_request>"}
+for name, text in (("talk.jsonl", "X is Y."), ("talk-settled.jsonl", "X is Y.\n\nThat settles this thread \u2705\ufe0f"),
+                   ("talk-list.jsonl", "X is Y.\n\n1. Read the note.")):
+    with open(os.path.join(logs, name), "w") as fh:
+        for r in (u, {"type": "PLANNER_RESPONSE", "content": text}):
+            fh.write(json.dumps(r) + "\n")
+EOF
+expect_h antigravity "E a message that ends with neither returns continue" continue "$(ag_payload "$L/talk.jsonl")"
+says "E antigravity: the reason quotes the settle line" "$SETTLE"
+expect_h antigravity "E a settled message returns {}" silent "$(ag_payload "$L/talk-settled.jsonl")"
+expect_h antigravity "E a numbered list returns {}" silent "$(ag_payload "$L/talk-list.jsonl")"
 
 [ $FAIL -eq 0 ] && echo "all handover-gate tests passed" || { echo "handover-gate tests FAILED"; exit 1; }

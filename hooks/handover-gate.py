@@ -63,6 +63,11 @@ SENT_BACK = "after the last run of its check"
 SENT_BACK_UI = "UI files changed after your last visual check"
 SENT_BACK_EMBED = "embed the captured screenshot or walkthrough video inline"
 SENT_BACK_DECISION = "leaves a decision to the user in text"
+SENT_BACK_ENDING = "End your hand-over as the `hand-over` skill asks"
+SETTLE_LINE = "That settles this thread \u2705\ufe0f"
+SETTLE = re.compile(r"^That settles this thread \u2705\ufe0f?$")
+LIST_ITEM = re.compile(r"^( {0,3})(\d+)\.(?:[ \t]|$)")
+LIST_BREAK = re.compile(r"^ {0,3}(?:#|(?:[-*_][ \t]*){3,}$)")
 OPEN_QUESTIONS = re.compile(r"^[ \t]*(?:#+[ \t]*)?(?:\*\*)?Open questions(?:\*\*)?:?[ \t]*$", re.M)
 HEREDOC_OPENER = re.compile(r"<<(-?)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
 SHELL_CONTROL = {";", "&&", "||", "|", "&", "(", ")"}
@@ -336,6 +341,8 @@ def gate_feedback_kind(text):
         return "edit"
     if SENT_BACK_DECISION in text:
         return "decision"
+    if SENT_BACK_ENDING in text:
+        return "ending"
     return None
 
 
@@ -739,6 +746,48 @@ def decision_in_text(payload, message, asked):
     return not asked
 
 
+def final_list(lines):
+    numbers, indent, fence, broken = None, 0, None, False
+    for line in lines:
+        fence_match = CODE_FENCE.match(line)
+        if fence:
+            if fence_match and line.strip().startswith(fence):
+                fence, broken = None, True
+            continue
+        if fence_match:
+            fence = line.strip()[:3]
+            continue
+        item = LIST_ITEM.match(line)
+        if item and (numbers is None or len(item.group(1)) <= indent + 1):
+            if numbers is None:
+                numbers, indent = [], len(item.group(1))
+            numbers.append(int(item.group(2)))
+            broken = False
+        elif item:
+            broken = False
+        elif not line.strip():
+            broken = True
+        elif numbers is not None and (LIST_BREAK.match(line) or (broken and not line[:1].isspace())):
+            numbers = None
+    return numbers
+
+
+def ending_problem(message):
+    lines = message.rstrip().split("\n")
+    if SETTLE.match(lines[-1].strip()):
+        return None
+    numbers = final_list(lines)
+    if not numbers:
+        return "Your hand-over ends with neither the settle line nor a numbered list."
+    if numbers != list(range(1, len(numbers) + 1)):
+        return ("Your hand-over ends with a list numbered %s, which does not count 1, 2, 3 without a skipped "
+                "number." % ", ".join(str(n) for n in numbers))
+    if any(SETTLE_LINE[:-1] in line for line in lines):
+        return ("Your hand-over ends with a numbered list of things left for the user and also says \"%s\"."
+                % SETTLE_LINE)
+    return None
+
+
 def decide(payload, harness="claude"):
     if not isinstance(payload, dict) or payload.get("agent_id"):
         return None
@@ -782,11 +831,13 @@ def decide(payload, harness="claude"):
         reasons.append("You changed files under %s %s. Run `%s` from %s and fix what it reports, or say in the "
                        "hand-over why it cannot run." % (repo, SENT_BACK, command, repo))
 
+    child = None
     dev_loop = any(kind == "turn_start" and isinstance(data, str) and DEV_LOOP.search(REMINDER.sub("", data))
                    for kind, data in events)
     if (last_ui >= 0 and not dev_loop and not asked
             and not (isinstance(message, str) and OPEN_QUESTIONS.search(message))):
-        if not delegated_child(harness, payload, path):
+        child = delegated_child(harness, payload, path)
+        if not child:
             has_embed = html_after or (isinstance(message, str) and bool(EMBED_MEDIA.search(message)))
             names = ", ".join(ui_files[:4])
             if not visual_after:
@@ -803,6 +854,17 @@ def decide(payload, harness="claude"):
         reasons.append("Your hand-over %s. Ask it with the question popup, one self-contained question per "
                        "decision as described in the `hand-over` skill, or end the turn on the commands the user "
                        "has to run." % SENT_BACK_DECISION)
+
+    if not dev_loop and isinstance(message, str) and message.strip():
+        problem = ending_problem(message)
+        if problem and not (child if child is not None else delegated_child(harness, payload, path)):
+            reasons.append(
+                "%s %s: either the last line is exactly \"%s\", when every change is committed, every agent you "
+                "started has ended, and nothing is left for the user to decide, read, or run; or the message ends "
+                "with a numbered list (1., 2., 3., without a skipped number) of the things the user has to do, "
+                "decide, or run, and then it does not say \"%s\". If work is still running, say so in a numbered "
+                "item. Say plainly whether this thread is settled."
+                % (problem, SENT_BACK_ENDING, SETTLE_LINE, SETTLE_LINE))
 
     return "\n\n".join(reasons) or None
 
