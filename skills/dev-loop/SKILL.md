@@ -28,7 +28,7 @@ Take the facts of the repository from its instruction file (`AGENTS.md`): the pr
 
 - Build and serve every change of the branch with the preview command of the repository.
 - Keep the preview up after your turn ends. Start it detached, never as a server that is stopped with the turn.
-- Give me the address for this machine and the address for a phone. For each change, give me one line on what to look at and on which page.
+- Give me one address that opens both on this machine and on a phone, never a loopback address such as localhost. For each change, give me one line on what to look at and on which page.
 - After each fix, rebuild the same preview at the same address, and tell me which changes are new in it.
 
 ## 4. My verdict on each change
