@@ -20,6 +20,7 @@ I do not believe blindly copying somebody else's skills is beneficial. The _idea
 | `paper-search` | arXiv, Crossref, and OpenAlex from CLI. No MCP server. |
 | `youtube` | Retrieve YouTube video transcripts from CLI. No MCP server. |
 | `ro` | Read-only mode. You type 3 characters. |
+| `slop` | Type `slop` (in a popup or in chat) when an agent writes unintelligible jargon, and it rewrites the text in plain, concrete words you can act on. |
 | `writing` | My writing rules, with a linter. In [qwen-writer](https://github.com/ClouD-161803/qwen-writer). |
 
 ## Installing
