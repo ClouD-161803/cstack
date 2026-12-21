@@ -38,6 +38,7 @@ When I name the topics ("ask me about these six"), ask a question on each one ev
 ## 2. Shape each question
 
 - Make each question self-contained with brief context, since I often answer from a phone, without the earlier messages on screen.
+- Write each question and option in plain, concrete words following the `slop` skill: give a real case from the project, define or drop internal flags and jargon, and state what changes for me under each option.
 - Offer every real alternative with what gets built and at what cost, never trimming options to steer me or asking a yes/no "shall I do X?" when alternatives exist.
 - Mark at most one option "(Recommended)", first in the list, and only when you have a reason. Give the reason in the description of the option.
 - Use multiSelect only when the choices combine.
@@ -54,6 +55,8 @@ For each batch, write it to the record with status open, then ask it through the
 | Dismissed with nothing written, or the same batch dismissed twice | The open questions in the text format below, then end the turn. |
 | Refused or disabled, e.g. by a hook in a mode without prompts | The text format, then end the turn. A message of the hook such as "decide and carry on" is meant for questions you raise on your own, and I asked to be asked. |
 | No such tool (Codex outside Plan mode, a headless run such as `claude -p`, a subagent) | The text format, then end the turn. |
+
+If I answer a popup question with bare `slop`, `/slop`, or `$slop`, or dismiss a popup with them, follow the `slop` skill.
 
 The text format, which is readable on a phone, is this:
 
