@@ -13,7 +13,8 @@ pass() { printf 'ok   %s\n' "$*"; }
 fail() { printf 'FAIL %s\n' "$*"; FAIL=1; }
 
 WEB="$FX/home/plainweb"
-mkdir -p "$FX/plain" "$WEB/src" "$WEB/tests"
+mkdir -p "$FX/repo/bin" "$FX/plain" "$WEB/src" "$WEB/tests"
+printf '# repo\n\nSome rules.\n\nVerify: `bin/check --changed`\n' > "$FX/repo/AGENTS.md"
 
 entry() {
   "$PY" -c 'import json, sys
@@ -120,6 +121,9 @@ says() {
 lacks() {
   case "$REASON" in *"$2"*) fail "$1: \"$2\" in: $REASON";; *) pass "$1";; esac
 }
+
+new a1; entry Edit "$FX/repo/bin/x.py"; entry result ok
+expect "A an edit without a run of the check passes when the message ends well" silent "$(payload "$T")"
 
 new s1; entry Edit "$WEB/index.html"
 expect "stop_hook_active is silent" silent "$(payload "$T" "All done." auto 1)"

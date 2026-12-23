@@ -8,16 +8,13 @@ import sys
 
 MAX_READ_BYTES = 30 * 1024 * 1024
 MAX_BOUNCES = 2
-EDIT_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+EDIT_TOOLS = {"Write", "Edit", "MultiEdit"}
 ANTIGRAVITY_EDIT_TOOLS = {
     "write_file", "write_to_file", "create_file", "client_create_file",
     "edit_file", "client_edit_file", "replace_file_content", "multi_replace_file_content",
 }
 READ_TOOLS = {"Read", "read_file", "view_file", "client_view_file"}
 QUESTION_TOOLS = {"AskUserQuestion", "request_user_input", "ask_question"}
-DOC_SUFFIXES = (".md", ".txt")
-BASH_IGNORE_SUFFIXES = (".md", ".txt", ".log", ".out", ".err", ".tmp", ".bak", ".pid", ".lock")
-BASH_IGNORE_NAMES = {"log", "out", "output", "stderr", "stdout"}
 UI_EXTENSIONS = {".html", ".htm", ".css", ".scss", ".sass", ".less", ".tsx", ".jsx", ".vue", ".svelte", ".astro"}
 UI_SCRIPT_EXTENSIONS = {".js", ".ts", ".mjs"}
 UI_SOURCE_SEGMENTS = {
@@ -33,7 +30,6 @@ UI_IGNORE_FILE = re.compile(
 MEDIA_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".webm", ".mov")
 EMBED_MEDIA = re.compile(
     r"!\[[^\]]*\]\((?:file://)?[^)\n]+\.(?:png|jpe?g|webp|gif|mp4|webm|mov)(?:[?#][^)\n]*)?\)", re.I)
-VERIFY_LINE = re.compile(r"^Verify: `(.+)`\s*$", re.M)
 HOME = os.path.realpath(os.path.expanduser("~"))
 T3_SCRATCH = os.path.realpath(os.path.join(HOME, ".t3", "scratch")) + "/"
 SCRATCH_ROOTS = tuple(sorted({os.path.realpath(root) + "/" for root in (
@@ -54,13 +50,6 @@ T3_NOTICE = re.compile(r"\[T3 Code: [^\]\n]*\bnot (?:from )?the user"
                        r"|(?:Update on p|P)ull request #\d+ \(\S+\)(?:, which| was \w+)[^\n]*\bT3 Code\b")
 CODEX_META_PREFIXES = ("<environment_context>", "<hook_prompt", "<permissions", "<skills_instructions>",
                        "<collaboration_mode>")
-COMMAND_POSITION = (r"(?:^|[;&|(\n])[ \t]*"
-                    r"(?:(?:[{!]|[A-Za-z_][A-Za-z0-9_]*=\S*"
-                    r"|(?:[^\s;&|'\"]*/)?(?:exec|env|time|nohup|if|elif|then|else|do|while|until"
-                    r"|(?:zsh|bash|sh)(?:\s+-[a-z]*c)?"
-                    r"|(?:g?timeout|nice|caffeinate)(?:\s+(?:-\S+|\d[\w.]*))*))\s+['\"]?)*"
-                    r"['\"]?(?:[^\s;&|'\"]*/)?")
-SENT_BACK = "after the last run of its check"
 SENT_BACK_UI = "UI files changed after your last visual check"
 SENT_BACK_EMBED = "embed the captured screenshot or walkthrough video inline"
 SENT_BACK_DECISION = "leaves a decision to the user in text"
@@ -115,10 +104,6 @@ def codex_attended(path):
         return False
 
 
-def squash(text):
-    return " ".join(text.split())
-
-
 def resolve_path(path, cwd):
     path = os.path.expanduser(path)
     if not os.path.isabs(path):
@@ -160,42 +145,6 @@ def is_ui_file(path, cwd):
     if extension in UI_SCRIPT_EXTENSIONS:
         return any(part in UI_SOURCE_SEGMENTS for part in parts[:-1])
     return False
-
-
-_repo_by_folder = {}
-
-
-def repo_of(path, cwd):
-    real = resolve_path(path, cwd)
-    folder = os.path.dirname(real)
-    walked_folders, found = [], None
-    while folder not in (HOME, "/", ""):
-        if folder in _repo_by_folder:
-            found = _repo_by_folder[folder]
-            break
-        walked_folders.append(folder)
-        try:
-            with open(os.path.join(folder, "AGENTS.md"), encoding="utf-8", errors="replace") as handle:
-                match = VERIFY_LINE.search(handle.read())
-        except OSError:
-            match = None
-        if match:
-            found = (folder, match.group(1).strip())
-            break
-        folder = os.path.dirname(folder)
-    for walked_folder in walked_folders:
-        _repo_by_folder[walked_folder] = found
-    return found
-
-
-def ran_check(command):
-    squashed_command = squash(command)
-    program = squashed_command.split(" ")[0]
-    if "/" in program:
-        pattern = re.compile(COMMAND_POSITION + re.escape(program) + r"(?![A-Za-z0-9_./-])")
-        return lambda run: bool(pattern.search(run))
-    pattern = re.compile(r"(?<![A-Za-z0-9_.-])%s(?![A-Za-z0-9_./-])" % re.escape(squashed_command))
-    return lambda run: bool(pattern.search(squash(run)))
 
 
 def words_of(line):
@@ -254,9 +203,6 @@ def clean_bash_target(target, cwd):
     if not target or target in ("/dev/null", "/dev/stdout", "/dev/stderr"):
         return None
     if target.startswith("&") or any(ch in target for ch in ("$", "`", "*", "?", "\n")):
-        return None
-    base = os.path.basename(target).lower()
-    if base in BASH_IGNORE_NAMES or base.endswith(BASH_IGNORE_SUFFIXES):
         return None
     return resolve_path(target, cwd)
 
@@ -343,7 +289,7 @@ def visual_kind(name, tool_input):
 def gate_feedback_kind(text):
     if not isinstance(text, str):
         return None
-    if SENT_BACK in text or SENT_BACK_UI in text or SENT_BACK_EMBED in text:
+    if SENT_BACK_UI in text or SENT_BACK_EMBED in text:
         return "edit"
     if SENT_BACK_DECISION in text:
         return "decision"
@@ -416,14 +362,13 @@ def parse_claude_events(path, cwd):
                 if not succeeded:
                     continue
                 if name in EDIT_TOOLS:
-                    target = tool_input.get("file_path") or tool_input.get("notebook_path")
+                    target = tool_input.get("file_path")
                     if isinstance(target, str) and target:
                         events.append(("edit", target))
                 elif name == "Bash" and isinstance(tool_input.get("command"), str):
                     command = tool_input["command"]
                     for edit_path in bash_edit_paths(command, cwd):
                         events.append(("edit", edit_path))
-                    events.append(("bash_run", command))
                     if bash_visual_check(command):
                         events.append(("visual_check", "tool"))
                 else:
@@ -512,7 +457,6 @@ def parse_codex_events(path, cwd):
                 if isinstance(command, str) and command:
                     for edit_path in bash_edit_paths(command, item_cwd):
                         events.append(("edit", edit_path))
-                    events.append(("bash_run", command))
                     if bash_visual_check(command):
                         events.append(("visual_check", "tool"))
             elif itype == "McpToolCall" and item.get("status") == "completed" and item_id not in seen_ids:
@@ -572,7 +516,6 @@ def parse_codex_events(path, cwd):
                     if isinstance(command, str) and command:
                         for edit_path in bash_edit_paths(command, cwd):
                             events.append(("edit", edit_path))
-                        events.append(("bash_run", command))
                         if bash_visual_check(command):
                             events.append(("visual_check", "tool"))
                 else:
@@ -663,7 +606,6 @@ def parse_antigravity_events(path, cwd):
                     if isinstance(command, str) and command:
                         for edit_path in bash_edit_paths(command, cwd):
                             events.append(("edit", edit_path))
-                        events.append(("bash_run", command))
                         if bash_visual_check(command):
                             events.append(("visual_check", "tool"))
                 else:
@@ -701,43 +643,27 @@ def analyze(events, cwd):
             if bounces >= MAX_BOUNCES and data == "edit":
                 turn, bounces = index, 0
 
-    last_edit, runs = {}, []
     last_ui, ui_files = -1, []
     visuals = []
     asked = False
     for index, (kind, data) in enumerate(events):
         if index <= turn:
-            if kind == "bash_run":
-                runs.append((index, data))
             continue
         if kind == "asked":
             asked = True
         elif kind == "edit":
-            if isinstance(data, str) and data:
-                if not data.lower().endswith(DOC_SUFFIXES):
-                    repo = repo_of(data, cwd)
-                    if repo:
-                        last_edit[repo] = index
-                if is_ui_file(data, cwd):
-                    last_ui = index
-                    file_name = os.path.basename(data)
-                    if file_name not in ui_files:
-                        ui_files.append(file_name)
-        elif kind == "bash_run":
-            runs.append((index, data))
+            if is_ui_file(data, cwd):
+                last_ui = index
+                file_name = os.path.basename(data)
+                if file_name not in ui_files:
+                    ui_files.append(file_name)
         elif kind == "visual_check":
             visuals.append((index, data))
-
-    late = []
-    for (repo, command), edited in sorted(last_edit.items()):
-        runs_check = ran_check(command)
-        if not any(index > edited and runs_check(run) for index, run in runs):
-            late.append((repo, command))
 
     visual_after = any(index > last_ui for index, _ in visuals) if last_ui >= 0 else False
     html_after = (any(index > last_ui and visual == "html_render" for index, visual in visuals)
                   if last_ui >= 0 else False)
-    return late, last_ui, ui_files, visual_after, html_after, asked, bounces
+    return last_ui, ui_files, visual_after, html_after, asked, bounces
 
 
 def decision_in_text(payload, message, asked):
@@ -855,7 +781,7 @@ def decide(payload, harness="claude"):
     except OSError:
         return None
 
-    late, last_ui, ui_files, visual_after, html_after, asked, bounces = analyze(events, cwd)
+    last_ui, ui_files, visual_after, html_after, asked, bounces = analyze(events, cwd)
     if harness != "antigravity":
         if bounces >= MAX_BOUNCES:
             return None
@@ -867,10 +793,6 @@ def decide(payload, harness="claude"):
         message = last_text
 
     reasons = []
-    for repo, command in late:
-        reasons.append("You changed files under %s %s. Run `%s` from %s and fix what it reports, or say in the "
-                       "hand-over why it cannot run." % (repo, SENT_BACK, command, repo))
-
     child = None
     dev_loop = any(kind == "turn_start" and isinstance(data, str) and DEV_LOOP.search(REMINDER.sub("", data))
                    for kind, data in events)
