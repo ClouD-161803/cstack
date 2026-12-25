@@ -76,6 +76,8 @@ COMMAND_LEADS = SHELL_CONTROL | {"{", "!", "$", "%", ">", "and", "or", "not", "t
 ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
 GIT_VALUE_OPTIONS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"}
 MAX_SCRIPT_BYTES = 1024 * 1024
+PERMISSION_DENIED = re.compile(r"\s*Permission (?:for|to use)\b.*?\b(?:was|has been) denied", re.S)
+STARTED_BY_AGENT = re.compile(r'\[T3 Code: the agent in T3 thread "')
 
 
 def transcript_jsonl(path):
@@ -358,6 +360,24 @@ def commit_handed_over(message):
     return None
 
 
+def refused_without_parent(events):
+    refused = False
+    for kind, _ in events:
+        if kind == "started_by_agent":
+            return False
+        if kind == "turn_start":
+            refused = False
+        elif kind == "commit_refused":
+            refused = True
+    return refused
+
+
+def result_text(content):
+    if isinstance(content, list):
+        return "".join(str(part.get("text") or "") for part in content if isinstance(part, dict))
+    return content if isinstance(content, str) else ""
+
+
 def gate_feedback_kind(text):
     if not isinstance(text, str):
         return None
@@ -389,15 +409,18 @@ def parse_claude_events(path, cwd):
         if isinstance(entry, dict):
             entries.append(entry)
 
-    failed = set()
+    failed, denied = set(), set()
     for entry in entries:
         content = (entry.get("message") or {}).get("content")
         if isinstance(content, list):
             for block in content:
                 if isinstance(block, dict) and block.get("type") == "tool_result" and block.get("is_error"):
                     failed.add(block.get("tool_use_id"))
+                    if PERMISSION_DENIED.match(result_text(block.get("content"))):
+                        denied.add(block.get("tool_use_id"))
 
     events = []
+    first_prompt = os.path.getsize(path) <= MAX_READ_BYTES
     for entry in entries:
         etype = entry.get("type")
         if etype == "user":
@@ -417,6 +440,10 @@ def parse_claude_events(path, cwd):
                 continue
             if entry.get("promptSource") == "system" or entry.get("origin"):
                 continue
+            if first_prompt and stripped:
+                first_prompt = False
+                if STARTED_BY_AGENT.match(stripped):
+                    events.append(("started_by_agent", None))
             if is_human_text(text):
                 events.append(("turn_start", text))
         elif etype == "assistant":
@@ -432,6 +459,9 @@ def parse_claude_events(path, cwd):
                 if any(name == q or name.endswith("__" + q) or name.endswith(q) for q in QUESTION_TOOLS):
                     events.append(("asked", None))
                 if not succeeded:
+                    if (name == "Bash" and tool_use.get("id") in denied and any(
+                            runs_git_commit(part) for part in str(tool_input.get("command") or "").split("\n"))):
+                        events.append(("commit_refused", None))
                     continue
                 if name in EDIT_TOOLS:
                     target = tool_input.get("file_path")
@@ -849,7 +879,7 @@ def decide(payload, harness="claude"):
                        "other decision in the list, and do not delete it." % SENT_BACK_DECISION)
 
     handed = commit_handed_over(message) if SELF_COMMIT and isinstance(message, str) else None
-    if handed:
+    if handed and not refused_without_parent(events):
         if child is None:
             child = delegated_child(harness, payload, path)
         if not child:
@@ -857,7 +887,8 @@ def decide(payload, harness="claude"):
                 "In your hand-over, you %s, in the fenced line `%s`, but %s. Make the commit yourself, and name it in "
                 "the hand-over in place of the command. If the permission check refused your `git commit`, send the "
                 "staged change with `t3_thread_send` to your parent thread, i.e. the thread that started yours, to be "
-                "committed there." % (SENT_BACK_COMMIT, handed[:120], SELF_COMMIT))
+                "committed there. Hand the command to the user only from a thread without a parent thread, after the "
+                "permission check refused the commit in this turn." % (SENT_BACK_COMMIT, handed[:120], SELF_COMMIT))
 
     links = loopback_links(message) if isinstance(message, str) else []
     origin = remote_origin() if links else None
