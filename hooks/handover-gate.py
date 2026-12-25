@@ -66,6 +66,15 @@ PATCH_FILE = re.compile(r"^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$"
 ANTIGRAVITY_EXIT_CODE = re.compile(r"Command exited with code (\d+)\.")
 CODEX_EXIT_CODE = re.compile(r"(?:Process exited with code|Exit code:?)\s+(\d+)")
 CODEX_REFUSED = re.compile(r"\b(?:rejected|denied|refused|blocked by|hook error)\b", re.I)
+SENT_BACK_COMMIT = "gave the user a `git commit` to run"
+SELF_COMMIT = os.environ.get("HANDOVER_GATE_SELF_COMMIT", "").strip()
+FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})[ \t]*([^\s`]*)")
+COMMAND_FENCES = {"", "sh", "bash", "zsh", "fish", "ksh", "shell", "console", "shell-session", "shellsession",
+                  "terminal", "powershell", "pwsh", "ps1", "cmd", "bat"}
+COMMAND_LEADS = SHELL_CONTROL | {"{", "!", "$", "%", ">", "and", "or", "not", "then", "do", "else", "time", "command",
+                                 "exec", "env", "sudo"}
+ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
+GIT_VALUE_OPTIONS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"}
 
 
 def transcript_jsonl(path):
@@ -281,6 +290,48 @@ def visual_kind(name, tool_input):
     return None
 
 
+def command_words(line):
+    for text in (line, re.sub(r"[\"'\\]", " ", line)):
+        lexer = shlex.shlex(text, posix=True, punctuation_chars=";&|()")
+        lexer.whitespace_split = True
+        lexer.commenters = ""
+        try:
+            return list(lexer)
+        except ValueError:
+            continue
+    return []
+
+
+def runs_git_commit(line):
+    words = command_words(line)
+    for index, word in enumerate(words):
+        if os.path.basename(word) != "git":
+            continue
+        if index and words[index - 1] not in COMMAND_LEADS and not ASSIGNMENT.match(words[index - 1]):
+            continue
+        position = index + 1
+        while position < len(words) and words[position].startswith("-"):
+            position += 2 if words[position] in GIT_VALUE_OPTIONS else 1
+        if words[position:position + 1] == ["commit"]:
+            return True
+    return False
+
+
+def commit_handed_over(message):
+    opened = None
+    for line in message.split("\n"):
+        fence = FENCE.match(line)
+        if not opened:
+            if fence:
+                opened = (fence.group(1)[0], len(fence.group(1)), fence.group(2).lower())
+        elif (fence and fence.group(1)[0] == opened[0] and len(fence.group(1)) >= opened[1]
+              and not line.strip().strip(opened[0])):
+            opened = None
+        elif opened[2] in COMMAND_FENCES and runs_git_commit(line):
+            return line.strip()
+    return None
+
+
 def gate_feedback_kind(text):
     if not isinstance(text, str):
         return None
@@ -288,6 +339,8 @@ def gate_feedback_kind(text):
         return "edit"
     if SENT_BACK_DECISION in text:
         return "decision"
+    if SENT_BACK_COMMIT in text:
+        return "commit"
     return None
 
 
@@ -768,6 +821,17 @@ def decide(payload, harness="claude"):
         reasons.append("Your hand-over %s. Use the question popup only for a decision that blocks your work now, with "
                        "one self-contained question per decision as described in the `hand-over` skill. Leave every "
                        "other decision in the list, and do not delete it." % SENT_BACK_DECISION)
+
+    handed = commit_handed_over(message) if SELF_COMMIT and isinstance(message, str) else None
+    if handed:
+        if child is None:
+            child = delegated_child(harness, payload, path)
+        if not child:
+            reasons.append(
+                "In your hand-over, you %s, in the fenced line `%s`, but %s. Make the commit yourself, and name it in "
+                "the hand-over in place of the command. If the permission check refused your `git commit`, send the "
+                "staged change with `t3_thread_send` to your parent thread, i.e. the thread that started yours, to be "
+                "committed there." % (SENT_BACK_COMMIT, handed[:120], SELF_COMMIT))
 
     links = loopback_links(message) if isinstance(message, str) else []
     origin = remote_origin() if links else None
