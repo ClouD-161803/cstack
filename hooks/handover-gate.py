@@ -75,6 +75,7 @@ COMMAND_LEADS = SHELL_CONTROL | {"{", "!", "$", "%", ">", "and", "or", "not", "t
                                  "exec", "env", "sudo"}
 ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
 GIT_VALUE_OPTIONS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env"}
+MAX_SCRIPT_BYTES = 1024 * 1024
 
 
 def transcript_jsonl(path):
@@ -317,6 +318,30 @@ def runs_git_commit(line):
     return False
 
 
+def tracked(path):
+    try:
+        return subprocess.run(
+            ["git", "-C", os.path.dirname(path), "ls-files", "--error-unmatch", "--", os.path.basename(path)],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3).returncode == 0
+    except Exception:
+        return True
+
+
+def untracked_script_commits(word):
+    path = os.path.expanduser(word)
+    try:
+        if not (os.path.isabs(path) and os.path.isfile(path) and os.path.getsize(path) <= MAX_SCRIPT_BYTES):
+            return False
+        with open(path, "rb") as handle:
+            data = handle.read()
+    except OSError:
+        return False
+    if b"\0" in data or b"commit" not in data:
+        return False
+    lines = data.decode("utf-8", "replace").split("\n")
+    return any("commit" in line and runs_git_commit(line) for line in lines) and not tracked(path)
+
+
 def commit_handed_over(message):
     opened = None
     for line in message.split("\n"):
@@ -327,7 +352,8 @@ def commit_handed_over(message):
         elif (fence and fence.group(1)[0] == opened[0] and len(fence.group(1)) >= opened[1]
               and not line.strip().strip(opened[0])):
             opened = None
-        elif opened[2] in COMMAND_FENCES and runs_git_commit(line):
+        elif opened[2] in COMMAND_FENCES and (
+                runs_git_commit(line) or any(untracked_script_commits(word) for word in command_words(line))):
             return line.strip()
     return None
 
