@@ -12,24 +12,15 @@ Take the facts of the repository from its instruction file (`AGENTS.md`): the pr
 ## 1. Stack the changes
 
 - Work on one branch for the whole loop, with one commit per change, in the order I asked.
-- Do not open an issue per change, and do not wait for my approval of a plan.
-- Ask before a change only when you would build two different changes from two readings of my request.
-- Treat a new request during the loop as a new change on the same branch.
-- When you find that a change is large, e.g. a new dependency or a change against a rule of the repository, stop this change and tell me. Offer to add it to the queue.
 
 ## 2. Check little
 
-- Run the fast check of the repository and the test files of the code you touched.
-- Fix a bug test first.
-- Never run a whole test suite on my machine. The whole suite is run on the pull request, in continuous integration (CI).
-- Do not verify the user interface yourself: do not take screenshots at many sizes, start a grader agent, or open a phone simulator. Open the preview yourself only to take the images of section 5 or to reproduce what I report.
+- Do not verify the user interface yourself: do not take screenshots at many sizes, start a grader agent, or open a phone simulator.
 
 ## 3. Serve the preview
 
 - Build and serve every change of the branch with the preview command of the repository.
-- Keep the preview up after your turn ends. Start it detached, never as a server that is stopped with the turn.
 - Give me one address that opens both on this machine and on a phone, never a loopback address such as localhost. For each change, give me one line on what to look at and on which page.
-- After each fix, rebuild the same preview at the same address, and tell me which changes are new in it.
 
 ## 4. My verdict on each change
 
@@ -43,14 +34,6 @@ The queue is my raw list of requests for the next night shift, as defined in the
 
 ## 5. Publish on the green light
 
-- Take the before and after images of each change of the user interface from the preview, where such images are required for a pull request in the repository. Add a changelog line where a changelog is kept.
-- Push the branch and open one pull request. In its description, write one line per change, and say that I tested each change by hand.
-- Wait for the required checks without polling. On a red check, read its log, fix, and push. After three such rounds, stop and tell me.
-- Do not wait for the review of a bot. Read the findings that have arrived by the time the checks are green, and fix those that are right.
+- Push the branch and open one pull request.
 - Merge once the required checks are green, if I may merge alone under the instruction file. Use my right to bypass the approval of a second person only where this is allowed in the instruction file. Never bypass a red check.
 - When I may not merge, stop at "tested and green" and name the person who has to merge.
-- After the merge, check that the deployment succeeded where there is one, stop the preview, and delete the branch.
-
-## 6. The final reply
-
-Write one line per change: shipped, with the link of the pull request, or dropped onto the queue. Then give the state of the checks and of the deployment, and what is left for me to do.
