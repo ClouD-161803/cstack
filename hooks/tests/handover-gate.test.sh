@@ -665,6 +665,28 @@ for script in push.zsh tool/release.zsh commits.bin none.zsh; do
   expect "G passes: a fenced line that runs $script" silent "$(payload "$T" $'```fish\nzsh '"$FX/$script"$'\n```')" "$SELF"
 done
 
+DENIED="Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Unwanted Actions]. If you have other tasks that don't depend on this action, continue working on those."
+new g-refused; entry bash "git -C /work/tree add -A && git -C /work/tree commit -m x" g1; entry error "$DENIED" g1
+expect "G a thread without a parent passes after the permission check refused its commit" silent \
+  "$(payload "$T" "$COMMIT")" "$SELF"
+new g-rule; entry bash "git commit -m x" g1; entry error "Permission to use Bash with command git commit -m x has been denied." g1
+expect "G a commit refused by a permission rule counts as well" silent "$(payload "$T" "$COMMIT")" "$SELF"
+new g-hook; entry bash "git commit -m x" g1; entry error "PreToolUse:Bash hook error: Blocked by a hook." g1
+expect "G a commit refused by a hook is sent back" block "$(payload "$T" "$COMMIT")" "$SELF"
+new g-exit; entry bash "git commit -m x" g1; entry error $'Exit code 1\nnothing to commit' g1
+expect "G a commit that failed is sent back" block "$(payload "$T" "$COMMIT")" "$SELF"
+new g-rejected; entry bash "git commit -m x" g1; entry rejected x g1
+expect "G a commit rejected by the user is sent back" block "$(payload "$T" "$COMMIT")" "$SELF"
+new g-push; entry bash "git push origin HEAD" g1; entry error "$DENIED" g1
+expect "G a refused command without a commit is sent back" block "$(payload "$T" "$COMMIT")" "$SELF"
+new g-earlier; entry bash "git commit -m x" g1; entry error "$DENIED" g1; entry human "what is left?"
+expect "G a commit refused in an earlier turn is sent back" block "$(payload "$T" "$COMMIT")" "$SELF"
+T="$FX/t-g-started.jsonl"; : > "$T"; entry t3-relay "Port the solver."
+entry bash "git commit -m x" g1; entry error "$DENIED" g1
+expect "G a thread started by another thread is sent back after a refused commit" block "$(payload "$T" "$COMMIT")" "$SELF"
+new g-relay; entry t3-relay "The port is staged."; entry bash "git commit -m x" g1; entry error "$DENIED" g1
+expect "G a later message of another thread does not make a parent" silent "$(payload "$T" "$COMMIT")" "$SELF"
+
 new g-child
 expect "G is skipped in a delegated child" silent "$(payload "$T" "$COMMIT")" "$SELF" T3CODE_THREAD_ID=thread:delegated-task:abc
 expect "G is skipped for a subagent" silent "$(payload "$T" "$COMMIT" auto 0 agent-1)" "$SELF"
