@@ -12,7 +12,6 @@ I do not believe blindly copying somebody else's skills is beneficial. The _idea
 | `hand-over` | This is by far my best skill. The agent should only communicate what you NEED to know. And clearly tell you when it is done. |
 | `dev-loop` | Testing small production changes by hand on an offline preview, with rapid turnover. |
 | `night-shift` | Overnight runs that self-verify their work. Remove the daily back and forth. |
-| `context-handoff` | Old thread -> New thread. |
 | `orchestrate` | Delegation of work. Particularly useful across harnesses and providers. |
 | `ui-verify` | Bug-hunting UI across platforms. |
 | `codex-verify` | Sol code review, before the PR is made. |
