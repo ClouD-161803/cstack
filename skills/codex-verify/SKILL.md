@@ -29,7 +29,7 @@ Start every round and mode B turn 2 as a fresh `delegate_task` (never a message 
 
 Write `BRIEF.md` in `<repo>/.codex-verify/<slug>/`, adding `.codex-verify/` to `.git/info/exclude` if missing, to keep `git status` clean.
 
-Open `BRIEF.md` and set the child task title to `# codex-verify: <slug> — <mode, turn>`. Include five items:
+Open `BRIEF.md` and set the child task title to `# codex-verify: <slug>, <mode, turn>`. Include five items:
 
 1. The assignment as posed by the user, verbatim where possible.
 2. What "correct" means: acceptance criteria, required quantities, and tolerances.
