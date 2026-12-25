@@ -11,21 +11,7 @@ Whether you commit is given for each repository in my instruction file (`AGENTS.
 - In a repository whose changes are committed by a daemon or a script, leave them unstaged, and do not use this skill.
 - In every other repository, commit each group directly after staging and checking it, instead of starting the waiter. Push where pushing is allowed in my instruction file, and otherwise only when I asked. Merge a pull request of yours once its checks pass and the review findings are settled, and bypass a required approval only when I asked for it.
 
-Always use `git -C <repo>` rather than `cd`. After a `cd` earlier in a script, `git add` fails with `pathspec did not match any files`, which looks like a missing file instead of a wrong directory.
-
 Before any step that leaves work only outside git (such as the replay loop below), save a copy with `git stash push -u` first and in a durable directory second.
-
-## When to do this
-
-Run this sequence once all three conditions are met:
-
-1. Edits are complete, with further changes not planned for the same files.
-2. Edits are verified rather than merely compiled: quote the passing suite count (`25/25`), or state which check was skipped and why.
-3. There is enough to group (for a one-line fix, stage or commit it with a one-sentence message).
-
-Do not wait to be asked, and do not stage mid-task while files are still moving.
-
-Start a bug fix from the failing regression test before touching code under test, and confirm it fails for the reported reason in the same run. In the sequence, stage (or commit) the failing test alone as commit 1 with its quoted failure output, then stage (or commit) the fix as commit 2. If a test cannot reproduce the failure, stop and report instead of writing the fix.
 
 ## How small: smaller than feels natural
 
@@ -38,7 +24,7 @@ Most agent commits are too large. A typical commit of mine is 1 file and 17 line
 - a one-line correctness fix alone (e.g. `correct the size guard's from && to ||`),
 - whitespace or style alone.
 
-If you catch yourself writing "these are logically separate concerns, but I combined them", treat that thought as the signal to split. When splitting cleanly requires reordering, use the replay loop below. When unsure, propose the finer split.
+When unsure, propose the finer split.
 
 ## Ordering
 
@@ -50,21 +36,9 @@ Each commit must build standalone for bisection and review. Order by dependency,
 4. tests exercising it
 5. mechanical moves, renames, and relocations, always last ("multiple, smaller commits and then a refactor commit")
 
-For a bug fix, invert items 1 and 4 so commit 1 is the failing regression test and commit 2 is the fix. Verify a pure move is a no-op via sorted line multisets:
-
-```bash
-git -C <repo> diff --cached -- <file> | grep '^+' | grep -v '^+++' | sed 's/^+//' | sort > /tmp/a
-git -C <repo> diff --cached -- <file> | grep '^-' | grep -v '^---' | sed 's/^-//' | sort > /tmp/b
-diff /tmp/a /tmp/b && echo "PURE MOVE"
-```
+For a bug fix, invert items 1 and 4 so commit 1 is the failing regression test and commit 2 is the fix.
 
 ## Staging one group at a time
-
-Before staging, inspect the repository state:
-
-```bash
-git -C <repo> rev-parse --show-toplevel && git -C <repo> branch --show-current && git -C <repo> status -s
-```
 
 Surface any modified file you did not change (e.g. a flipped pin or config line) rather than staging it.
 
@@ -72,44 +46,11 @@ When committing directly, stage, verify, commit, and move to the next group. Oth
 
 ## New files are staged in pieces too
 
-Split a new untracked file by the same size rules as an edit (e.g. imports, fixtures, and first test in commit 1, then one test or tight group per commit). Because `git add -p` cannot split untracked files or contiguous added blocks, stage an intermediate version from the working file without modifying it:
-
-```bash
-P=tests/test_elliptic_orbits.py                       # repo-relative
-mode=100644; [ -x "<repo>/$P" ] && mode=100755
-blob=$(sed -n '1,40p' "<repo>/$P" | git -C <repo> hash-object -w --stdin --path="$P")
-git -C <repo> update-index --add --cacheinfo "$mode,$blob,$P"
-```
-
-- Pick any coherent set of line ranges (e.g. `sed -n '1,12p;30,52p'`), cutting at function and test boundaries so every group parses, compiles, and runs standalone. Put each import in the group that uses it, since lint hooks delete unused imports.
-- For later groups, run the same commands with a wider range, ending with `git -C <repo> add -- "$P"`. Seeing `AM` in `git status -s` is expected.
-- Use the same recipe to split one large addition to a tracked file by combining HEAD lines with the next block.
-
-Inspect the staged version rather than the working file:
-
-```bash
-git -C <repo> diff --cached --stat -- "$P"     # this group's size
-git -C <repo> diff --stat -- "$P"              # what is still to come
-git -C <repo> show ":$P" | python3 -c 'import ast,sys; ast.parse(sys.stdin.read())'   # a staged .py must parse
-```
-
-Note in the hand-over if an intermediate staged group was not compiled standalone.
-
-## What never gets staged
-
-Exclude local-only files ignored per repo or globally: generated stubs, per-machine config, local writeups, and symlinked instruction files. Name explicit paths rather than relying on `git add -u`, and check `git check-ignore -v <path>` where instruction files are symlinks.
+Split a new untracked file by the same size rules as an edit (e.g. imports, fixtures, and first test in commit 1, then one test or tight group per commit).
 
 ## Handing it over
 
-When committing directly, commit each group after its checks and report the commit list, SHAs, and push status. Otherwise, verify what is staged before writing the hand-over:
-
-```bash
-git -C <repo> diff --cached --stat
-```
-
 State the absolute checkout path from `git -C <repo> rev-parse --show-toplevel`, branch, staged files and line counts, suggested message in an untagged fenced block (so no Run button renders), and remaining queue. When a main checkout of the same repo exists, state that it was untouched.
-
-Expect me to edit messages freely, and do not second-guess remaining steps when I do.
 
 ## Waiting for the commit
 
@@ -151,16 +92,6 @@ Write lowercase-leaning, imperative, concrete subjects explaining why when nonob
 
 Prefix an issue key where one is asked for in my instruction file, and otherwise only when multiple distinct concerns share one branch. Keep subjects to one line.
 
-## Merge commits
-
-When a merge is staged with `git merge --no-ff --no-commit`, you do not need `git add`. Name both branches and summarize any conflict choices:
-
-```
-merge feature/orbit-fit (with integrations) into feature/orbit-plot
-```
-
-Include the checkout path and branch in the hand-over. When handing over to me, give `git -C <checkout> commit -m "<message>"` in its own numbered `bash` block, and where you commit, run it directly.
-
 ## The replay loop, for work ending in a refactor
 
 When refactoring, moving, or renaming leaves edits tangled in the final tree, snapshot first and replay history cleanly from `HEAD`.
@@ -186,18 +117,6 @@ When refactoring, moving, or renaming leaves edits tangled in the final tree, sn
    git -C <repo> apply --check --reverse $S/<repo>.final.patch
    tar tzf $S/<repo>.untracked.tgz
    ```
-
-4. Reset to `HEAD`, then apply pieces in dependency order (behavior first, mechanical move last).
-5. Build each step so every commit compiles, and run the full test suite once at the end.
-6. Stage each step, and commit it where you commit, or start the waiter and hand over.
-
-Before every step, run the safety check:
-
-```bash
-git -C <repo> rev-parse HEAD          # compare against $S/<repo>.base
-git -C <repo> status -s               # anything modified unexpectedly?
-git -C <repo> stash list              # snapshot still intact?
-```
 
 If the snapshot vanishes mid-replay, stop and re-snapshot from the current tree immediately. If `HEAD` moved or I edited a file, treat `HEAD` and the live tree as authoritative, rebuild remaining steps from them (never overwrite live edits with snapshot files), and report what you picked up.
 
