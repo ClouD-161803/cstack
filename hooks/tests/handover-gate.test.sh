@@ -103,7 +103,7 @@ print(json.dumps({"session_id": "handover-gate-test", "transcript_path": sys.arg
 
 expect() {
   local label="$1" want="$2" body="$3" out rc got; shift 3
-  out="$(printf '%s' "$body" | env -u T3CODE_THREAD_ID -u HANDOVER_GATE_UI_SEGMENTS -u HANDOVER_GATE_CHILD_CHECK -u HANDOVER_GATE_REMOTE_ORIGIN HOME="$FX/home" "$@" "$PY" -I "$SUT")"; rc=$?
+  out="$(printf '%s' "$body" | env -u T3CODE_THREAD_ID -u HANDOVER_GATE_UI_SEGMENTS -u HANDOVER_GATE_CHILD_CHECK -u HANDOVER_GATE_REMOTE_ORIGIN -u HANDOVER_GATE_SELF_COMMIT HOME="$FX/home" "$@" "$PY" -I "$SUT")"; rc=$?
   if [ $rc -ne 0 ]; then got="exit $rc"; REASON=""
   elif [ -z "$out" ]; then got=silent; REASON=""
   else
@@ -361,7 +361,7 @@ expect "C HANDOVER_GATE_CHILD_CHECK naming a missing file keeps the UI gate" blo
 
 expect_h() {
   local harness="$1" label="$2" want="$3" body="$4" out rc got; shift 4
-  out="$(printf '%s' "$body" | env -u T3CODE_THREAD_ID -u HANDOVER_GATE_UI_SEGMENTS -u HANDOVER_GATE_CHILD_CHECK -u HANDOVER_GATE_REMOTE_ORIGIN HOME="$FX/home" "$@" "$PY" -I "$SUT" --harness "$harness")"; rc=$?
+  out="$(printf '%s' "$body" | env -u T3CODE_THREAD_ID -u HANDOVER_GATE_UI_SEGMENTS -u HANDOVER_GATE_CHILD_CHECK -u HANDOVER_GATE_REMOTE_ORIGIN -u HANDOVER_GATE_SELF_COMMIT HOME="$FX/home" "$@" "$PY" -I "$SUT" --harness "$harness")"; rc=$?
   if [ $rc -ne 0 ]; then got="exit $rc"; REASON=""
   elif [ -z "$out" ] || [ "$out" = "{}" ]; then got=silent; REASON=""
   else
@@ -604,5 +604,79 @@ write_rollout("same-command.jsonl", [{"type": "session_meta", "payload": {"id": 
                                      same, same_ok])
 EOF
 expect_h codex "a visual check in the same command as the edit counts" silent "$(payload "$CX/same-command.jsonl" "$UI_VID")"
+
+SELF="HANDOVER_GATE_SELF_COMMIT=the user is away"
+COMMIT="Staged the port.
+
+1. Commit the port.
+
+\`\`\`fish
+git -C /work/tree commit -m \"port the solver\"; and git -C /work/tree push origin HEAD
+\`\`\`"
+new g0
+expect "G a git commit in a fenced block is sent back" block "$(payload "$T" "$COMMIT")" "$SELF"
+COMMIT_REASON="$REASON"
+says "G the value of HANDOVER_GATE_SELF_COMMIT is given as the reason" "but the user is away."
+says "G it tells the agent to make the commit" "Make the commit yourself"
+says "G it names the tool that reaches the parent thread" "\`t3_thread_send\` to your parent thread"
+says "G it quotes the fenced line" "git -C /work/tree commit -m"
+expect "G without the variable a git commit in a fenced block passes" silent "$(payload "$T" "$COMMIT")"
+expect "G with an empty variable a git commit in a fenced block passes" silent "$(payload "$T" "$COMMIT")" \
+  HANDOVER_GATE_SELF_COMMIT=
+expect "G a hand-over that names the commit passes" silent \
+  "$(payload "$T" "I committed the port as 1a2b3c4 and pushed it.")" "$SELF"
+G_SENT_BACK=(
+  $'```bash\ngit commit -m "port the solver"\n```'
+  $'```\ncd /work/tree && git commit -am x\n```'
+  $'~~~sh\ngit -c user.name=x --git-dir /a/.git commit\n~~~'
+  $'```fish\ngit add -A; and git commit -m "port the solver\n\nIt is done."\n```'
+  $'```console\n$ git commit\n```'
+  $'1. Commit it.\n\n   ```fish\n   GIT_EDITOR=true /usr/bin/git commit --amend\n   ```'
+  $'````zsh\ngit commit -F /tmp/message.txt\n````'
+)
+for msg in "${G_SENT_BACK[@]}"; do
+  expect "G sent back: $(printf '%s' "$msg" | grep -m1 git | cut -c1-40)" block "$(payload "$T" "$msg")" "$SELF"
+done
+G_PASSES=(
+  'Run git commit when the review is done.'
+  'Run `git commit -m "port the solver"` when the review is done.'
+  $'```fish\ngit -C /work/tree log --grep commit\ngit show commit\ngit commit-graph write\ngit push\n```'
+  $'```diff\n-git add -u\n+git add -A\n git commit -m x\n```'
+  $'````markdown\nRun it.\n\n```bash\ngit commit -m x\n```\n````'
+  $'```bash\n# git commit is run by the daemon\necho "git commit"\nbin/check\n```'
+  $'```python\nsubprocess.run(["git", "commit"])\n```'
+)
+for msg in "${G_PASSES[@]}"; do
+  expect "G passes: $(printf '%s' "$msg" | grep -m1 git | cut -c1-40)" silent "$(payload "$T" "$msg")" "$SELF"
+done
+
+new g-child
+expect "G is skipped in a delegated child" silent "$(payload "$T" "$COMMIT")" "$SELF" T3CODE_THREAD_ID=thread:delegated-task:abc
+expect "G is skipped for a subagent" silent "$(payload "$T" "$COMMIT" auto 0 agent-1)" "$SELF"
+expect "G applies in bypass mode" block "$(payload "$T" "$COMMIT" bypassPermissions)" "$SELF"
+new g-b1; entry feedback "$COMMIT_REASON"; entry say "Trying."
+expect "G the second stop is sent back too" block "$(payload "$T" "$COMMIT" auto 1)" "$SELF"
+new g-b2; entry feedback "$COMMIT_REASON"; entry say "Trying."; entry feedback "$COMMIT_REASON"; entry say "It fails."
+expect "G the third stop passes after two refusals" silent "$(payload "$T" "$COMMIT" auto 1)" "$SELF"
+
+"$PY" - "$CX" "$L" <<'EOF'
+import json, os, sys
+cx, logs = sys.argv[1], sys.argv[2]
+def write(folder, name, rows):
+    with open(os.path.join(folder, name), "w") as fh:
+        for r in rows:
+            fh.write(json.dumps(r) + "\n")
+write(cx, "plain.jsonl", [
+    {"type": "session_meta", "payload": {"id": "cx5", "source": "vscode"}},
+    {"type": "event_msg", "payload": {"type": "item_completed", "item": {
+        "type": "UserMessage", "content": [{"type": "text", "text": "port it"}]}}}])
+write(logs, "commit.jsonl", [
+    {"type": "USER_INPUT", "source": "USER_EXPLICIT", "content": "<user_request>port it</user_request>"},
+    {"type": "PLANNER_RESPONSE", "content": "Staged the port.\n\n```fish\ngit -C /work/tree commit -m x\n```"}])
+EOF
+expect_h codex "a git commit in a fenced block is sent back" block "$(payload "$CX/plain.jsonl" "$COMMIT")" "$SELF"
+expect_h codex "without the variable a git commit in a fenced block passes" silent "$(payload "$CX/plain.jsonl" "$COMMIT")"
+expect_h antigravity "a git commit in a fenced block returns continue" continue "$(ag_payload "$L/commit.jsonl")" "$SELF"
+expect_h antigravity "without the variable a git commit in a fenced block returns {}" silent "$(ag_payload "$L/commit.jsonl")"
 
 [ $FAIL -eq 0 ] && echo "all handover-gate tests passed" || { echo "handover-gate tests FAILED"; exit 1; }
