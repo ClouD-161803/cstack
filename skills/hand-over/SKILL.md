@@ -22,9 +22,7 @@ A hand-over is the message with which you end your turn. It is, very often, the 
 
 If in this list there is a decision for me to take, your turn does NOT end on text, since to me the session looks done. First, write the list. Then use the question popup of the harness: one self-contained question per item, each with its real options and at most one option marked "(Recommended)". Write each popup question and option in plain, concrete words following the `slop` skill, and follow `slop` if I flag a popup with bare `slop`. If the question tool is missing, or does not return an answer, take the safe path and open the final message with these questions, under the header "Open questions".
 
-Commands I still need to run and whose result you need each also become a question popup, with options such as "Ran it, verify" and "Not now". If the command fits in the popup, put it in the preview of the "Ran it, verify" option and leave it out of the final message. Wrap it in a fenced block even when it is one line, since a copy button is shown only on a fenced block where the preview is rendered as Markdown, as in T3 Code.
-
-What does not need a question are readings for me, or commands whose result you do not need.
+A check that you can run yourself is not a question for me, and neither is a confirmation of a summary that you just posted, without an open choice.
 
 ## 4. Choices that have to be experienced
 
