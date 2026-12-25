@@ -3,10 +3,9 @@ import json
 import os
 
 from . import claude, codex
-from . import antigravity, opencode, t3  # noqa: F401
+from . import t3  # noqa: F401
 
 READERS = {"claude": claude, "codex": codex}
-READERS.update({"opencode": opencode, "antigravity": antigravity})
 
 
 def harness(path):
@@ -37,9 +36,6 @@ def stores(home=None):
     found = {
         "claude": [at(".claude", "projects")] + sorted(glob.glob(at(".config", "*", "claude-home", "projects"))),
         "codex": [os.path.join(codex_home, subdir) for codex_home in codex_homes for subdir in ("sessions", "archived_sessions")],
-        "opencode": [at(".local", "share", "opencode", "opencode.db")],
-        "antigravity": [at(".gemini", "antigravity"), at(".gemini", "antigravity-cli")] +
-        sorted(glob.glob(at(".t3", "userdata", "providers", "antigravity", "*", "antigravity-acp"))),
     }
     for name, paths in found.items():
         seen, kept = set(), []

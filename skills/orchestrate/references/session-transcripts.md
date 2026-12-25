@@ -8,8 +8,6 @@ Read a sibling session's transcript when its context is full, when it has gone s
 |---|---|
 | Claude Code | `~/.claude/projects/<cwd>/<uuid>.jsonl`, described below |
 | Codex | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`, one rollout per thread, with the `cwd` in its first `session_meta` record |
-| OpenCode | the SQLite database `~/.local/share/opencode/opencode.db` |
-| Antigravity | `~/.gemini/antigravity/brain/<id>/.system_generated/logs/transcript.jsonl`, and the same under `~/.gemini/antigravity-cli/` |
 | T3 Code | `t3_thread_read` returns any thread's messages, whatever its provider |
 
 Claude Code writes each session to `~/.claude/projects/<cwd>/<uuid>.jsonl`, where `<cwd>` is the session's working directory with every `/` replaced by `-`. A session in `/home/me/app` therefore writes under `~/.claude/projects/-home-me-app/`. A wrapper home of Claude Code keeps its sessions in `~/.config/<name>/claude-home/projects` with the same layout, and every such folder is found by `transcripts.stores()` in `scripts/`.
