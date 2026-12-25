@@ -627,12 +627,13 @@ def delegated_child(harness, payload, transcript_path):
 
 
 def analyze(events, cwd):
-    turn, bounces = -1, 0
+    turn, bounces, told = -1, 0, False
     for index, (kind, data) in enumerate(events):
         if kind == "turn_start":
-            turn, bounces = index, 0
+            turn, bounces, told = index, 0, False
         elif kind == "gate_feedback":
             bounces += 1
+            told = told or data == "decision"
             if bounces >= MAX_BOUNCES and data == "edit":
                 turn, bounces = index, 0
 
@@ -656,7 +657,7 @@ def analyze(events, cwd):
     visual_after = any(index > last_ui for index, _ in visuals) if last_ui >= 0 else False
     html_after = (any(index > last_ui and visual == "html_render" for index, visual in visuals)
                   if last_ui >= 0 else False)
-    return last_ui, ui_files, visual_after, html_after, asked, bounces
+    return last_ui, ui_files, visual_after, html_after, asked, bounces, told
 
 
 def decision_in_text(payload, message, asked):
@@ -732,7 +733,7 @@ def decide(payload, harness="claude"):
     except OSError:
         return None
 
-    last_ui, ui_files, visual_after, html_after, asked, bounces = analyze(events, cwd)
+    last_ui, ui_files, visual_after, html_after, asked, bounces, told = analyze(events, cwd)
     if harness != "antigravity":
         if bounces >= MAX_BOUNCES:
             return None
@@ -763,10 +764,10 @@ def decide(payload, harness="claude"):
                     "You changed UI files (%s) and captured visual evidence, so %s using Markdown image syntax "
                     "such as `![Description](/abs/path/to/file.png)` or `.mp4`." % (names, SENT_BACK_EMBED))
 
-    if harness != "antigravity" and decision_in_text(payload, message, asked):
-        reasons.append("Your hand-over %s. Ask it with the question popup, one self-contained question per "
-                       "decision as described in the `hand-over` skill, or end the turn on the commands the user "
-                       "has to run." % SENT_BACK_DECISION)
+    if harness != "antigravity" and not told and decision_in_text(payload, message, asked):
+        reasons.append("Your hand-over %s. Use the question popup only for a decision that blocks your work now, with "
+                       "one self-contained question per decision as described in the `hand-over` skill. Leave every "
+                       "other decision in the list, and do not delete it." % SENT_BACK_DECISION)
 
     links = loopback_links(message) if isinstance(message, str) else []
     origin = remote_origin() if links else None

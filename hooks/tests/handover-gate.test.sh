@@ -153,6 +153,8 @@ The flag." \
   expect "B cue: $(printf '%s' "$msg" | tail -1 | cut -c1-40)" block "$(payload "$T" "$msg")"
 done
 says "B the reason points at the popup" "question popup"
+says "B the reason asks only for a decision that blocks work now" "blocks your work now"
+says "B the reason keeps the other decisions in the list" "Leave every other decision in the list"
 
 for msg in "I decided whether to use X by reading the code." \
            "Next we still need to Decide whether to merge, which I did." \
@@ -166,6 +168,9 @@ DECIDE="Done.
 1. Decide whether the flag stays."
 expect "B silent in bypass" silent "$(payload "$T" "$DECIDE" bypassPermissions)"
 expect "B silent in a delegated child" silent "$(payload "$T" "$DECIDE")" T3CODE_THREAD_ID=thread:delegated-task:abc
+PLAIN="$T"; new b-told; entry feedback "Your hand-over leaves a decision to the user in text. Use the question popup."; entry say "Kept."
+expect "B a decision left in the list is refused once in a turn" silent "$(payload "$T" "$DECIDE")"
+T="$PLAIN"
 expect "B applies in a top-level T3 thread" block "$(payload "$T" "$DECIDE")" T3CODE_THREAD_ID=thread:abc
 expect "B silent with a fenced block" silent "$(payload "$T" "$DECIDE
 
