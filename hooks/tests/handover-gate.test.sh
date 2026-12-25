@@ -650,6 +650,21 @@ for msg in "${G_PASSES[@]}"; do
   expect "G passes: $(printf '%s' "$msg" | grep -m1 git | cut -c1-40)" silent "$(payload "$T" "$msg")" "$SELF"
 done
 
+git init -q "$FX/tool"
+printf 'git -C /work/tree add -A\ngit -C /work/tree commit -m "port the solver"\n' > "$FX/commits.zsh"
+cp "$FX/commits.zsh" "$FX/tool/release.zsh"; cp "$FX/commits.zsh" "$FX/tool/replay.zsh"; cp "$FX/commits.zsh" "$FX/home/replay.zsh"
+git -C "$FX/tool" add release.zsh
+printf 'git -C /work/tree push\n' > "$FX/push.zsh"
+printf 'git commit -m x\n\0\n' > "$FX/commits.bin"
+for script in commits.zsh tool/replay.zsh home/replay.zsh; do
+  expect "G sent back: a fenced line that runs the untracked script $script" block \
+    "$(payload "$T" $'```fish\nzsh '"$FX/$script"$'\n```')" "$SELF"
+done
+says "G it quotes the line that runs the script" "zsh $FX/home/replay.zsh"
+for script in push.zsh tool/release.zsh commits.bin none.zsh; do
+  expect "G passes: a fenced line that runs $script" silent "$(payload "$T" $'```fish\nzsh '"$FX/$script"$'\n```')" "$SELF"
+done
+
 new g-child
 expect "G is skipped in a delegated child" silent "$(payload "$T" "$COMMIT")" "$SELF" T3CODE_THREAD_ID=thread:delegated-task:abc
 expect "G is skipped for a subagent" silent "$(payload "$T" "$COMMIT" auto 0 agent-1)" "$SELF"
