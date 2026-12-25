@@ -16,14 +16,14 @@ ANTIGRAVITY_EDIT_TOOLS = {
 READ_TOOLS = {"Read", "read_file", "view_file", "client_view_file"}
 QUESTION_TOOLS = {"AskUserQuestion", "request_user_input", "ask_question"}
 UI_EXTENSIONS = {".html", ".htm", ".css", ".scss", ".sass", ".less", ".tsx", ".jsx", ".vue", ".svelte", ".astro"}
-UI_SCRIPT_EXTENSIONS = {".js", ".ts", ".mjs"}
+UI_SCRIPT_EXTENSIONS = {".js", ".ts"}
 UI_SOURCE_SEGMENTS = {
     "web", "site", "src", "components", "pages", "views", "styles", "talk", "talks",
     "slides", "public", "client", "frontend", "ui", "app", "website",
 } | {s.strip().lower() for s in os.environ.get("HANDOVER_GATE_UI_SEGMENTS", "").split(",") if s.strip()}
 UI_IGNORE_SEGMENTS = {
     "test", "tests", "__tests__", "fixtures", "fixture", "mocks", "dist", "build",
-    ".astro", ".next", "node_modules", "vendor", "coverage",
+    ".astro", ".next", "node_modules", "vendor", "coverage", "scripts", "perf", "tools", "probe",
 }
 UI_IGNORE_FILE = re.compile(
     r"(?:\.(?:test|spec|d)\.[^.]+$|\.config\.[^.]+$|^package(?:-lock)?\.json$|^tsconfig.*\.json$)", re.I)

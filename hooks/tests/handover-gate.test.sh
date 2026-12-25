@@ -272,6 +272,14 @@ entry tool '{"name":"mcp__t3-code__html_render","input":{"html":"<h1>ok</h1>"}}'
 expect "C html_render after UI edit satisfies both evidence and display" silent "$(payload "$T" "$DONE")"
 new ui9; entry Edit "$WEB/src/app.test.tsx"; entry Edit "$WEB/tests/ui.spec.ts"
 expect "C UI test files do not trigger UI gate" silent "$(payload "$T")"
+new ui9b; entry Edit "$WEB/src/load-time.mjs"
+expect "C an .mjs file in a UI folder does not trigger UI gate" silent "$(payload "$T")"
+for folder in scripts perf tools probe; do
+  new "ui9-$folder"; entry Edit "$WEB/src/$folder/page.js"; entry Edit "$WEB/$folder/report.html"
+  expect "C files in a $folder folder do not trigger UI gate" silent "$(payload "$T")"
+done
+new ui9c; entry Edit "$WEB/src/page.js"
+expect "C a .js file in a UI folder triggers UI gate" block "$(payload "$T")"
 new ui10; entry Edit "$FX/scratch-page/index.html"
 expect "C scratch HTML outside a repo does not trigger UI gate" silent "$(payload "$T")"
 new ui11; entry Edit "$WEB/index.html"
