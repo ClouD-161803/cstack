@@ -23,20 +23,15 @@ When I say "queue: ..." in any thread, add this line to the queue with the scree
 
 ## 2. The grill, in the evening
 
-When I start the night shift, interview me once over the whole queue. Use the `grill-me` skill where it is installed, and rounds of questions otherwise. Run one interview over all items, since I often change one item with my answer on another.
+When I start the night shift, interview me once over the whole queue. Use the `grill-me` skill where it is installed, and rounds of questions otherwise.
 
-- In the rounds, merge duplicates, split large items, order the items, and drop what I no longer want.
 - Settle these points beside the design: the stopping criterion of each item, every approval that I would be asked for during the run, and where the shift ends.
-- In the last question, confirm the deadline.
 - Act on nothing until I confirm the closing block, in which each decision is one line.
 
 ## 3. The issues
 
 After my confirmation, file one issue per item, in the agreed order and in the feature or bug template of the repository.
 
-- Write each issue from my answers, and check each of its facts against the record of the grill.
-- Keep each issue under about 150 words: the title and the requirements. Do not repeat the title in a description.
-- For a bug, take the screenshots yourself.
 - These issues are my decisions, and I do not read them before they are filed. Hence do not mark them as written by an agent, where this is allowed in the repository for the issues of a grill.
 - Give each issue the label `queue`, and empty the queue.
 
@@ -58,16 +53,12 @@ Put each line that is false to me as a question now. If you meet a refusal after
 
 Work the queued issues in their order, with one pull request per item, each from its issue and in a checkout of its own. Run at most as many implementers at once as allowed in the instruction file, and two otherwise.
 
-- Proof is evidence you observed in this session: command output, a reproduction, or an image you opened. The report of a subagent is a claim until you have run its check yourself. With a night shift I grant every test method you need for the proof, such as running the app or a preview.
-- Reproduce a bug with a test before you fix it, and watch the same test pass after the fix. Keep to the smallest change that works.
-- Run every script you added or changed, and look at its output. Treat a result an order of magnitude away from its reference as an error of the method, and investigate it.
-- Run the fast check and the test files of the code you touched. Do not run a whole suite on my machine where it is run in continuous integration (CI) for the repository.
-- For a change of the user interface, check the pull request in the preview at desktop and phone widths, in light and dark mode. Put the before and after images into its description.
+- With a night shift I grant every test method you need for the proof, such as running the app or a preview.
+- Do not run a whole suite on my machine where it is run in continuous integration (CI) for the repository.
 - Have each pull request reviewed by an agent that did not write it, e.g. the review bot of the repository. Run one reviewer at a time, and at most three rounds.
-- Fix a finding when the work is incorrect or incomplete without the fix. Decline a finding with a request for more than the issue, and give the reason. Answer a wrong finding with evidence. A timeout of the reviewer is not an approval.
-- Before the merge, cut what you added in the review rounds beyond what is needed for the item.
+- A timeout of the reviewer is not an approval.
 - Merge each pull request once its required checks are green, in the order of the queued issues, and bring the next branch up to date. Use my right to bypass the approval of a second person only where this is allowed in the instruction file.
-- Wait for the checks without polling, with the tools of the harness or with `gh pr checks --watch` in the background. On a red check, read its log, reproduce the failure, fix it test first, and push. Run at most three such rounds.
+- On a red check, read its log, reproduce the failure, fix it test first, and push. Run at most three such rounds.
 - Never bypass a red check, and never merge past one. Rerun once a check that failed for a reason outside the change. If it fails again, leave the pull request open and take the next item.
 - Do not ask me anything during the night, since I do not read it. Decide alone, and give each decision with its reason in the final reply.
 - Leave an item open with a question, and take the next item, when you need a decision of mine outside the agreed design or lack access. Do the same when a dispute with the reviewer is still open after two replies. Do the same before a step in which you would delete data, touch production, or change anything outside the repository.
@@ -75,15 +66,10 @@ Work the queued issues in their order, with one pull request per item, each from
 ## 6. Waking up
 
 - Schedule a wake-up of the coordinating session every 30 minutes until the deadline, with the scheduler of the harness.
-- At each wake-up, read the state of the run from the queued issues and their pull requests, never from memory. Restart what has stopped, e.g. an agent that was stopped at a usage limit or a machine that was restarted. Do nothing when everything is moving.
-- Keep the state of the run in the queued issues and their pull requests, so that a fresh session can continue from them.
-- Run the shift on the machine on which I started it.
 
 ## 7. The deadline
 
 - Do not start a new item in the last hour before the deadline.
-- In this hour, check the integrated result once, on the deployed site or on a preview of the default branch. Use an independent grader of the user interface from another vendor, and the browser of a real phone.
-- Fix a finding of this check when there is time left. Otherwise add it to the queue.
 - At the deadline, check that the deployment of what was merged succeeded. Leave every other pull request open, each with one line of status. Remove the wake-up.
 
 ## 8. Where a shift ends
@@ -99,7 +85,3 @@ I say where the shift ends, unless it is given in the instruction file of the re
 Where I commit straight to the default branch of a repository, push to this branch at the end of the shift. Otherwise push a branch and open a pull request. Never push with force.
 
 A shift may also be of one item that I give in my message. Then you do not read the queue, and the grill is on this item only. Skip the grill when we already share one understanding of the item: a record of a grill, a plan I approved, or my answers to your questions in this thread.
-
-## 9. The final reply
-
-Write one line per item with its verdict: done as defined in section 8, open with the reason, or not started. Then give the proof of each finished item, the decisions you took alone, the findings you declined, what you added to the queue, and what is left for me to do.
